@@ -118,3 +118,16 @@ export type RecurringRule = Prisma.RecurringRuleModel
  * Ocurrencia materializada de una obligación recurrente dentro del horizonte móvil.
  */
 export type RecurringOccurrence = Prisma.RecurringOccurrenceModel
+/**
+ * Model CreditCard
+ * Tarjeta de crédito del usuario.
+ * SQL adicional en 0006_credit_cards.sql:
+ * - CHECK (LENGTH(BTRIM(name)) > 0)
+ * - CHECK (issuer IS NULL OR LENGTH(BTRIM(issuer)) > 0)
+ * - CHECK (last_four IS NULL OR last_four ~ '^[0-9]{4}$')
+ * - CHECK (credit_limit > 0), CHECK (current_debt >= 0), CHECK (current_debt <= credit_limit)
+ * - CHECK (billing_close_day BETWEEN 1 AND 28), CHECK (payment_due_day BETWEEN 1 AND 28)
+ * - UNIQUE parcial: (user_id, LOWER(BTRIM(name))) WHERE is_archived = FALSE
+ * - UNIQUE (id, user_id) y UNIQUE (id, user_id, currency) para FKs compuestas de MF-026
+ */
+export type CreditCard = Prisma.CreditCardModel

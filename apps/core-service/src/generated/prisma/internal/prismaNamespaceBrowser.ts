@@ -61,7 +61,8 @@ export const ModelName = {
   FundEntry: 'FundEntry',
   TransactionSplit: 'TransactionSplit',
   RecurringRule: 'RecurringRule',
-  RecurringOccurrence: 'RecurringOccurrence'
+  RecurringOccurrence: 'RecurringOccurrence',
+  CreditCard: 'CreditCard'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -263,6 +264,25 @@ export const RecurringOccurrenceScalarFieldEnum = {
 } as const
 
 export type RecurringOccurrenceScalarFieldEnum = (typeof RecurringOccurrenceScalarFieldEnum)[keyof typeof RecurringOccurrenceScalarFieldEnum]
+
+
+export const CreditCardScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  issuer: 'issuer',
+  lastFour: 'lastFour',
+  currency: 'currency',
+  creditLimit: 'creditLimit',
+  currentDebt: 'currentDebt',
+  billingCloseDay: 'billingCloseDay',
+  paymentDueDay: 'paymentDueDay',
+  isArchived: 'isArchived',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CreditCardScalarFieldEnum = (typeof CreditCardScalarFieldEnum)[keyof typeof CreditCardScalarFieldEnum]
 
 
 export const SortOrder = {

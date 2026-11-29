@@ -51,6 +51,7 @@ model User {
   transactionSplits     TransactionSplit[]
   recurringRules        RecurringRule[]
   recurringOccurrences  RecurringOccurrence[]
+  creditCards           CreditCard[]
 
   @@map("users")
 }
@@ -387,4 +388,43 @@ model RecurringOccurrence {
   @@index([userId, scheduledDate(sort: Asc), status], map: "recurring_occurrences_user_id_scheduled_date_status_idx")
   @@index([ruleId, status, scheduledDate(sort: Asc)], map: "recurring_occurrences_rule_id_status_scheduled_date_idx")
   @@map("recurring_occurrences")
+}
+
+// ============================================================================
+// Tarjetas de Crédito (MF-025)
+// Fuente de verdad de CHECK constraints, índices parciales (WHERE ...) y
+// UNIQUEs compuestos (id, user_id) / (id, user_id, currency):
+// db/migrations/0006_credit_cards.sql
+// ============================================================================
+
+/// Tarjeta de crédito del usuario.
+/// SQL adicional en 0006_credit_cards.sql:
+/// - CHECK (LENGTH(BTRIM(name)) > 0)
+/// - CHECK (issuer IS NULL OR LENGTH(BTRIM(issuer)) > 0)
+/// - CHECK (last_four IS NULL OR last_four ~ '^[0-9]{4}$')
+/// - CHECK (credit_limit > 0), CHECK (current_debt >= 0), CHECK (current_debt <= credit_limit)
+/// - CHECK (billing_close_day BETWEEN 1 AND 28), CHECK (payment_due_day BETWEEN 1 AND 28)
+/// - UNIQUE parcial: (user_id, LOWER(BTRIM(name))) WHERE is_archived = FALSE
+/// - UNIQUE (id, user_id) y UNIQUE (id, user_id, currency) para FKs compuestas de MF-026
+model CreditCard {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String       @map("user_id") @db.Uuid
+  name             String       @db.VarChar(100)
+  issuer           String?      @db.VarChar(80)
+  lastFour         String?      @map("last_four") @db.VarChar(4)
+  currency         CurrencyCode
+  creditLimit      Decimal      @map("credit_limit") @db.Decimal(14, 2)
+  currentDebt      Decimal      @default(0) @map("current_debt") @db.Decimal(14, 2)
+  billingCloseDay  Int          @map("billing_close_day") @db.SmallInt
+  paymentDueDay    Int          @map("payment_due_day") @db.SmallInt
+  isArchived       Boolean      @default(false) @map("is_archived")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([id, userId], map: "credit_cards_id_user_id_key")
+  @@unique([id, userId, currency], map: "credit_cards_id_user_id_currency_key")
+  @@index([userId, isArchived, currency], map: "credit_cards_user_id_is_archived_currency_idx")
+  @@map("credit_cards")
 }

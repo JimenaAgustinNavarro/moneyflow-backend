@@ -20,7 +20,8 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
 | `0002` | `0002_auth_identity.sql` | `MF-005` | `2026-11-21` | `0001` | `C189582A612BD6FDDD190508FB6681D0E7E0F0F3C039B3047EEF3007F7982082` | Aplicada |
 | `0003` | `0003_financial_core.sql` | `MF-011` | `2026-11-22` | `0002` | `079D04D90F4AFF857F7D76F31DDDDEF164B630933D23C7990F30CB3FB992EF2E` | Aplicada |
 | `0004` | `0004_seed_system_categories.sql` | `MF-012` | `2026-11-22` | `0003` | `A14DDA2DADEFF92405C8B8E86B614230A612BDE2F9FA6C2ECA9E64C70D8083FA` | Aplicada |
-| `0005` | `0005_recurring_obligations.sql` | `MF-023` | `2026-11-27` | `0003` | `C58114AC9810764F261DF1DEFB6A289D697DAD8332430027C4A3955DEABC1B21` | Pendiente de aplicar en `moneyflow-postgres` |
+| `0005` | `0005_recurring_obligations.sql` | `MF-023` | `2026-11-27` | `0003` | `C58114AC9810764F261DF1DEFB6A289D697DAD8332430027C4A3955DEABC1B21` | Aplicada |
+| `0006` | `0006_credit_cards.sql` | `MF-025` | `2026-11-28` | `0003` | `79581864ADE34398EC2ACD905F5E5387FA2720037471649A50EB5BB40C3BA1D5` | Aplicada |
 
 ---
 
@@ -130,5 +131,22 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
   DROP TABLE IF EXISTS public.recurring_rules;
   DROP TYPE IF EXISTS public.recurring_occurrence_status;
   DROP TYPE IF EXISTS public.recurring_frequency;
+  ```
+
+### `0006_credit_cards.sql`
+- **Motivo:** Crear la tabla `credit_cards` con constraints de precisión monetaria (`DECIMAL(14,2)`), días de ciclo de facturación (`billing_close_day`, `payment_due_day` BETWEEN 1 AND 28), CHECKs de deuda vs límite (`current_debt <= credit_limit`), índice único parcial `(user_id, LOWER(BTRIM(name))) WHERE is_archived = FALSE`, UNIQUEs compuestos `(id, user_id)` y `(id, user_id, currency)` preparados para FKs compuestas de MF-026, y trigger `updated_at`.
+- **Dependencias:** `0003_financial_core.sql` aplicada (`public.users`, `currency_code` y `set_updated_at_timestamp()`).
+- **Comando de ejecución:**
+  ```powershell
+  Get-Content db/migrations/0006_credit_cards.sql -Raw | docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -v ON_ERROR_STOP=1
+  ```
+- **Validación:**
+  ```powershell
+  docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -c "\d public.credit_cards"
+  ```
+- **Rollback:**
+  ```sql
+  DROP TRIGGER IF EXISTS trg_credit_cards_set_updated_at ON public.credit_cards;
+  DROP TABLE IF EXISTS public.credit_cards;
   ```
 

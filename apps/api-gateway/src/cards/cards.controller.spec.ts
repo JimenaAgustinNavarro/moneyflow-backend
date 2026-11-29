@@ -1,0 +1,272 @@
+import { CARDS_PATTERNS } from '@app/shared';
+import {
+  ConflictException,
+  INestApplication,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
+import { AuthCookiesService } from '../auth/auth-cookies.service';
+import { AuthJwtService } from '../auth/auth-jwt.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
+import { OriginCsrfGuard } from '../common/guards/origin-csrf.guard';
+import { CoreTcpClientService } from '../core-client/core-tcp-client.service';
+import { CardsController } from './cards.controller';
+
+const USER_ID = '11111111-1111-4111-8111-111111111111';
+const CARD_ID = '33333333-3333-4333-8333-333333333333';
+
+describe('CardsController (HTTP)', () => {
+  let app: INestApplication;
+  let coreTcpClientMock: {
+    buildRequestContext: jest.Mock;
+    send: jest.Mock;
+  };
+  let authJwtServiceMock: {
+    verifyAccessToken: jest.Mock;
+  };
+
+  beforeAll(async () => {
+    coreTcpClientMock = {
+      buildRequestContext: jest.fn().mockReturnValue({ requestId: 'req-1', userId: USER_ID }),
+      send: jest.fn(),
+    };
+
+    authJwtServiceMock = {
+      verifyAccessToken: jest.fn().mockResolvedValue({
+        userId: USER_ID,
+        email: 'user@moneyflow.pe',
+        sessionId: 'sess-1',
+      }),
+    };
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      controllers: [CardsController],
+      providers: [
+        { provide: CoreTcpClientService, useValue: coreTcpClientMock },
+        { provide: AuthJwtService, useValue: authJwtServiceMock },
+        {
+          provide: AuthCookiesService,
+          useValue: { getAccessTokenFromRequest: jest.fn().mockReturnValue('valid-token') },
+        },
+        {
+          provide: ConfigService,
+          useValue: { get: jest.fn().mockReturnValue('http://localhost:3000') },
+        },
+        JwtAuthGuard,
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+        { provide: APP_GUARD, useClass: OriginCsrfGuard },
+      ],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    coreTcpClientMock.send.mockReset();
+  });
+
+  const authHeaders = {
+    Cookie: 'mf_access_token=valid-token',
+    Origin: 'http://localhost:3000',
+  };
+
+  describe('400 Bad Request validations', () => {
+    it.each([['0'], ['-10'], ['10.123'], ['NaN'], [1000], ['1000000000000.00']])(
+      'rejects invalid creditLimit %p with 400',
+      async (creditLimit) => {
+        await request(app.getHttpServer())
+          .post('/api/v1/cards')
+          .set(authHeaders)
+          .send({
+            name: 'Visa',
+            currency: 'PEN',
+            creditLimit,
+            billingCloseDay: 15,
+            paymentDueDay: 25,
+          })
+          .expect(400);
+      },
+    );
+
+    it.each([[0], [29], [15.5], ['15']])(
+      'rejects invalid billingCloseDay %p with 400',
+      async (billingCloseDay) => {
+        await request(app.getHttpServer())
+          .post('/api/v1/cards')
+          .set(authHeaders)
+          .send({
+            name: 'Visa',
+            currency: 'PEN',
+            creditLimit: '5000.00',
+            billingCloseDay,
+            paymentDueDay: 25,
+          })
+          .expect(400);
+      },
+    );
+
+    it.each([['12a4'], ['123'], ['12345']])(
+      'rejects invalid lastFour %p with 400',
+      async (lastFour) => {
+        await request(app.getHttpServer())
+          .post('/api/v1/cards')
+          .set(authHeaders)
+          .send({
+            name: 'Visa',
+            currency: 'PEN',
+            creditLimit: '5000.00',
+            billingCloseDay: 15,
+            paymentDueDay: 25,
+            lastFour,
+          })
+          .expect(400);
+      },
+    );
+
+    it('rejects whitespace-only name with 400', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/cards')
+        .set(authHeaders)
+        .send({
+          name: '   ',
+          currency: 'PEN',
+          creditLimit: '5000.00',
+          billingCloseDay: 15,
+          paymentDueDay: 25,
+        })
+        .expect(400);
+    });
+
+    it('rejects non-whitelisted fields (currency, currentDebt, userId) on PATCH with 400', async () => {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/cards/${CARD_ID}`)
+        .set(authHeaders)
+        .send({ currency: 'USD', currentDebt: '0.00', userId: USER_ID })
+        .expect(400);
+    });
+
+    it('rejects non-UUID :id and invalid includeArchived query with 400', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/cards/not-a-uuid')
+        .set(authHeaders)
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .get('/api/v1/cards?includeArchived=invalid')
+        .set(authHeaders)
+        .expect(400);
+    });
+  });
+
+  describe('happy paths and RPC error translation', () => {
+    it('forwards POST /cards payload and userId to CoreTcpClientService', async () => {
+      coreTcpClientMock.send.mockResolvedValue({ card: { id: CARD_ID } });
+
+      await request(app.getHttpServer())
+        .post('/api/v1/cards')
+        .set(authHeaders)
+        .send({
+          name: '  Visa Signature  ',
+          currency: 'PEN',
+          creditLimit: '5000.00',
+          billingCloseDay: 15,
+          paymentDueDay: 25,
+        })
+        .expect(201);
+
+      const calls = coreTcpClientMock.send.mock.calls as unknown[][];
+      expect(calls[0][0]).toBe(CARDS_PATTERNS.CREATE);
+      expect(calls[0][1]).toEqual({
+        name: 'Visa Signature',
+        currency: 'PEN',
+        creditLimit: '5000.00',
+        billingCloseDay: 15,
+        paymentDueDay: 25,
+      });
+      expect(calls[0][2]).toEqual({ requestId: 'req-1', userId: USER_ID });
+    });
+
+    it('forwards GET /cards, GET /cards/:id, PATCH /cards/:id, and POST /cards/:id/archive', async () => {
+      coreTcpClientMock.send.mockResolvedValue({ cards: [], totalsByCurrency: [] });
+      await request(app.getHttpServer())
+        .get('/api/v1/cards?includeArchived=true&currency=USD')
+        .set(authHeaders)
+        .expect(200);
+
+      let calls = coreTcpClientMock.send.mock.calls as unknown[][];
+      expect(calls[0][0]).toBe(CARDS_PATTERNS.LIST);
+      expect(calls[0][1]).toEqual({ includeArchived: true, currency: 'USD' });
+
+      coreTcpClientMock.send.mockResolvedValue({ card: { id: CARD_ID } });
+      await request(app.getHttpServer())
+        .get(`/api/v1/cards/${CARD_ID}`)
+        .set(authHeaders)
+        .expect(200);
+      calls = coreTcpClientMock.send.mock.calls as unknown[][];
+      expect(calls[1][0]).toBe(CARDS_PATTERNS.GET_BY_ID);
+      expect(calls[1][1]).toEqual({ id: CARD_ID });
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/cards/${CARD_ID}`)
+        .set(authHeaders)
+        .send({ issuer: null, creditLimit: '6000.00' })
+        .expect(200);
+      calls = coreTcpClientMock.send.mock.calls as unknown[][];
+      expect(calls[2][0]).toBe(CARDS_PATTERNS.UPDATE);
+      expect(calls[2][1]).toEqual({
+        id: CARD_ID,
+        issuer: null,
+        creditLimit: '6000.00',
+      });
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/archive`)
+        .set(authHeaders)
+        .expect(200);
+      calls = coreTcpClientMock.send.mock.calls as unknown[][];
+      expect(calls[3][0]).toBe(CARDS_PATTERNS.ARCHIVE);
+      expect(calls[3][1]).toEqual({ id: CARD_ID });
+    });
+
+    it('translates 404 and 409 errors from CoreTcpClientService to HTTP responses', async () => {
+      coreTcpClientMock.send.mockRejectedValueOnce(new NotFoundException('Credit card not found'));
+      await request(app.getHttpServer())
+        .get(`/api/v1/cards/${CARD_ID}`)
+        .set(authHeaders)
+        .expect(404);
+
+      coreTcpClientMock.send.mockRejectedValueOnce(
+        new ConflictException('An active credit card with this name already exists'),
+      );
+      await request(app.getHttpServer())
+        .post('/api/v1/cards')
+        .set(authHeaders)
+        .send({
+          name: 'Visa',
+          currency: 'PEN',
+          creditLimit: '5000.00',
+          billingCloseDay: 15,
+          paymentDueDay: 25,
+        })
+        .expect(409);
+    });
+  });
+});
