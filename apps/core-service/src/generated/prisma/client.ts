@@ -131,3 +131,13 @@ export type RecurringOccurrence = Prisma.RecurringOccurrenceModel
  * - UNIQUE (id, user_id) y UNIQUE (id, user_id, currency) para FKs compuestas de MF-026
  */
 export type CreditCard = Prisma.CreditCardModel
+/**
+ * Model CreditCardOperation
+ * Operación transaccional sobre una tarjeta de crédito (PURCHASE o PAYMENT).
+ */
+export type CreditCardOperation = Prisma.CreditCardOperationModel
+/**
+ * Model CreditCardInstallment
+ * Cuota programada (sin TEA) derivada de una compra con tarjeta de crédito.
+ */
+export type CreditCardInstallment = Prisma.CreditCardInstallmentModel

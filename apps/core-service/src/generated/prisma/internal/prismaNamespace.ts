@@ -408,7 +408,9 @@ export const ModelName = {
   TransactionSplit: 'TransactionSplit',
   RecurringRule: 'RecurringRule',
   RecurringOccurrence: 'RecurringOccurrence',
-  CreditCard: 'CreditCard'
+  CreditCard: 'CreditCard',
+  CreditCardOperation: 'CreditCardOperation',
+  CreditCardInstallment: 'CreditCardInstallment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -424,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "authToken" | "authAuditLog" | "fund" | "category" | "financialTransaction" | "fundEntry" | "transactionSplit" | "recurringRule" | "recurringOccurrence" | "creditCard"
+    modelProps: "user" | "userSession" | "authToken" | "authAuditLog" | "fund" | "category" | "financialTransaction" | "fundEntry" | "transactionSplit" | "recurringRule" | "recurringOccurrence" | "creditCard" | "creditCardOperation" | "creditCardInstallment"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1316,6 +1318,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CreditCardOperation: {
+      payload: Prisma.$CreditCardOperationPayload<ExtArgs>
+      fields: Prisma.CreditCardOperationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CreditCardOperationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CreditCardOperationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        findFirst: {
+          args: Prisma.CreditCardOperationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CreditCardOperationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        findMany: {
+          args: Prisma.CreditCardOperationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>[]
+        }
+        create: {
+          args: Prisma.CreditCardOperationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        createMany: {
+          args: Prisma.CreditCardOperationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CreditCardOperationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>[]
+        }
+        delete: {
+          args: Prisma.CreditCardOperationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        update: {
+          args: Prisma.CreditCardOperationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        deleteMany: {
+          args: Prisma.CreditCardOperationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CreditCardOperationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CreditCardOperationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>[]
+        }
+        upsert: {
+          args: Prisma.CreditCardOperationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardOperationPayload>
+        }
+        aggregate: {
+          args: Prisma.CreditCardOperationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCreditCardOperation>
+        }
+        groupBy: {
+          args: Prisma.CreditCardOperationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CreditCardOperationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CreditCardOperationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CreditCardOperationCountAggregateOutputType> | number
+        }
+      }
+    }
+    CreditCardInstallment: {
+      payload: Prisma.$CreditCardInstallmentPayload<ExtArgs>
+      fields: Prisma.CreditCardInstallmentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CreditCardInstallmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CreditCardInstallmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        findFirst: {
+          args: Prisma.CreditCardInstallmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CreditCardInstallmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        findMany: {
+          args: Prisma.CreditCardInstallmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>[]
+        }
+        create: {
+          args: Prisma.CreditCardInstallmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        createMany: {
+          args: Prisma.CreditCardInstallmentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CreditCardInstallmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>[]
+        }
+        delete: {
+          args: Prisma.CreditCardInstallmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        update: {
+          args: Prisma.CreditCardInstallmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        deleteMany: {
+          args: Prisma.CreditCardInstallmentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CreditCardInstallmentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CreditCardInstallmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>[]
+        }
+        upsert: {
+          args: Prisma.CreditCardInstallmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CreditCardInstallmentPayload>
+        }
+        aggregate: {
+          args: Prisma.CreditCardInstallmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCreditCardInstallment>
+        }
+        groupBy: {
+          args: Prisma.CreditCardInstallmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CreditCardInstallmentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CreditCardInstallmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CreditCardInstallmentCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1557,6 +1707,48 @@ export const CreditCardScalarFieldEnum = {
 } as const
 
 export type CreditCardScalarFieldEnum = (typeof CreditCardScalarFieldEnum)[keyof typeof CreditCardScalarFieldEnum]
+
+
+export const CreditCardOperationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  creditCardId: 'creditCardId',
+  transactionId: 'transactionId',
+  kind: 'kind',
+  status: 'status',
+  amount: 'amount',
+  currency: 'currency',
+  occurredOn: 'occurredOn',
+  description: 'description',
+  notes: 'notes',
+  categoryId: 'categoryId',
+  fundId: 'fundId',
+  installmentsCount: 'installmentsCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CreditCardOperationScalarFieldEnum = (typeof CreditCardOperationScalarFieldEnum)[keyof typeof CreditCardOperationScalarFieldEnum]
+
+
+export const CreditCardInstallmentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  operationId: 'operationId',
+  creditCardId: 'creditCardId',
+  installmentNumber: 'installmentNumber',
+  totalInstallments: 'totalInstallments',
+  amount: 'amount',
+  currency: 'currency',
+  billingStart: 'billingStart',
+  billingEnd: 'billingEnd',
+  paymentDueDate: 'paymentDueDate',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CreditCardInstallmentScalarFieldEnum = (typeof CreditCardInstallmentScalarFieldEnum)[keyof typeof CreditCardInstallmentScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1810,6 +2002,48 @@ export type ListEnumRecurringOccurrenceStatusFieldRefInput<$PrismaModel> = Field
 
 
 /**
+ * Reference to a field of type 'CreditCardOperationKind'
+ */
+export type EnumCreditCardOperationKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardOperationKind'>
+    
+
+
+/**
+ * Reference to a field of type 'CreditCardOperationKind[]'
+ */
+export type ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardOperationKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CreditCardOperationStatus'
+ */
+export type EnumCreditCardOperationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardOperationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'CreditCardOperationStatus[]'
+ */
+export type ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardOperationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CreditCardInstallmentStatus'
+ */
+export type EnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardInstallmentStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'CreditCardInstallmentStatus[]'
+ */
+export type ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CreditCardInstallmentStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1985,6 +2219,8 @@ export type GlobalOmitConfig = {
   recurringRule?: Prisma.RecurringRuleOmit
   recurringOccurrence?: Prisma.RecurringOccurrenceOmit
   creditCard?: Prisma.CreditCardOmit
+  creditCardOperation?: Prisma.CreditCardOperationOmit
+  creditCardInstallment?: Prisma.CreditCardInstallmentOmit
 }
 
 /* Types for Logging */

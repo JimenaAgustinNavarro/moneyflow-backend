@@ -487,6 +487,84 @@ export type DecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDecimalNullableFilter<$PrismaModel>
 }
 
+export type EnumCreditCardOperationKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationKind | Prisma.EnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel> | $Enums.CreditCardOperationKind
+}
+
+export type EnumCreditCardOperationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationStatus | Prisma.EnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel> | $Enums.CreditCardOperationStatus
+}
+
+export type IntNullableFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
+}
+
+export type EnumCreditCardOperationKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationKind | Prisma.EnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationKindWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardOperationKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel>
+}
+
+export type EnumCreditCardOperationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationStatus | Prisma.EnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationStatusWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardOperationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel>
+}
+
+export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type EnumCreditCardInstallmentStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardInstallmentStatus | Prisma.EnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel> | $Enums.CreditCardInstallmentStatus
+}
+
+export type EnumCreditCardInstallmentStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardInstallmentStatus | Prisma.EnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardInstallmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardInstallmentStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -940,6 +1018,84 @@ export type NestedDecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedDecimalNullableFilter<$PrismaModel>
   _min?: Prisma.NestedDecimalNullableFilter<$PrismaModel>
   _max?: Prisma.NestedDecimalNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumCreditCardOperationKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationKind | Prisma.EnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel> | $Enums.CreditCardOperationKind
+}
+
+export type NestedEnumCreditCardOperationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationStatus | Prisma.EnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel> | $Enums.CreditCardOperationStatus
+}
+
+export type NestedEnumCreditCardOperationKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationKind | Prisma.EnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationKind[] | Prisma.ListEnumCreditCardOperationKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationKindWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardOperationKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardOperationKindFilter<$PrismaModel>
+}
+
+export type NestedEnumCreditCardOperationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardOperationStatus | Prisma.EnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardOperationStatus[] | Prisma.ListEnumCreditCardOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardOperationStatusWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardOperationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardOperationStatusFilter<$PrismaModel>
+}
+
+export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type NestedFloatNullableFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.FloatFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null
+}
+
+export type NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardInstallmentStatus | Prisma.EnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel> | $Enums.CreditCardInstallmentStatus
+}
+
+export type NestedEnumCreditCardInstallmentStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CreditCardInstallmentStatus | Prisma.EnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CreditCardInstallmentStatus[] | Prisma.ListEnumCreditCardInstallmentStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCreditCardInstallmentStatusWithAggregatesFilter<$PrismaModel> | $Enums.CreditCardInstallmentStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCreditCardInstallmentStatusFilter<$PrismaModel>
 }
 
 

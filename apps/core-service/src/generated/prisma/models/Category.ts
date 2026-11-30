@@ -231,6 +231,7 @@ export type CategoryWhereInput = {
   financialTransactions?: Prisma.FinancialTransactionListRelationFilter
   transactionSplits?: Prisma.TransactionSplitListRelationFilter
   recurringRules?: Prisma.RecurringRuleListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
 }
 
 export type CategoryOrderByWithRelationInput = {
@@ -248,6 +249,7 @@ export type CategoryOrderByWithRelationInput = {
   financialTransactions?: Prisma.FinancialTransactionOrderByRelationAggregateInput
   transactionSplits?: Prisma.TransactionSplitOrderByRelationAggregateInput
   recurringRules?: Prisma.RecurringRuleOrderByRelationAggregateInput
+  creditCardOperations?: Prisma.CreditCardOperationOrderByRelationAggregateInput
 }
 
 export type CategoryWhereUniqueInput = Prisma.AtLeast<{
@@ -268,6 +270,7 @@ export type CategoryWhereUniqueInput = Prisma.AtLeast<{
   financialTransactions?: Prisma.FinancialTransactionListRelationFilter
   transactionSplits?: Prisma.TransactionSplitListRelationFilter
   recurringRules?: Prisma.RecurringRuleListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
 }, "id">
 
 export type CategoryOrderByWithAggregationInput = {
@@ -316,6 +319,7 @@ export type CategoryCreateInput = {
   financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUncheckedCreateInput = {
@@ -332,6 +336,7 @@ export type CategoryUncheckedCreateInput = {
   financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUpdateInput = {
@@ -348,6 +353,7 @@ export type CategoryUpdateInput = {
   financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateInput = {
@@ -364,6 +370,7 @@ export type CategoryUncheckedUpdateInput = {
   financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryCreateManyInput = {
@@ -553,6 +560,22 @@ export type CategoryUpdateOneRequiredWithoutRecurringRulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CategoryUpdateToOneWithWhereWithoutRecurringRulesInput, Prisma.CategoryUpdateWithoutRecurringRulesInput>, Prisma.CategoryUncheckedUpdateWithoutRecurringRulesInput>
 }
 
+export type CategoryCreateNestedOneWithoutCreditCardOperationsInput = {
+  create?: Prisma.XOR<Prisma.CategoryCreateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.CategoryCreateOrConnectWithoutCreditCardOperationsInput
+  connect?: Prisma.CategoryWhereUniqueInput
+}
+
+export type CategoryUpdateOneWithoutCreditCardOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.CategoryCreateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.CategoryCreateOrConnectWithoutCreditCardOperationsInput
+  upsert?: Prisma.CategoryUpsertWithoutCreditCardOperationsInput
+  disconnect?: Prisma.CategoryWhereInput | boolean
+  delete?: Prisma.CategoryWhereInput | boolean
+  connect?: Prisma.CategoryWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CategoryUpdateToOneWithWhereWithoutCreditCardOperationsInput, Prisma.CategoryUpdateWithoutCreditCardOperationsInput>, Prisma.CategoryUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
 export type CategoryCreateWithoutUserInput = {
   id?: string
   name: string
@@ -566,6 +589,7 @@ export type CategoryCreateWithoutUserInput = {
   financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUncheckedCreateWithoutUserInput = {
@@ -581,6 +605,7 @@ export type CategoryUncheckedCreateWithoutUserInput = {
   financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryCreateOrConnectWithoutUserInput = {
@@ -638,6 +663,7 @@ export type CategoryCreateWithoutFinancialTransactionsInput = {
   user?: Prisma.UserCreateNestedOneWithoutCategoriesInput
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUncheckedCreateWithoutFinancialTransactionsInput = {
@@ -653,6 +679,7 @@ export type CategoryUncheckedCreateWithoutFinancialTransactionsInput = {
   updatedAt?: Date | string
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryCreateOrConnectWithoutFinancialTransactionsInput = {
@@ -684,6 +711,7 @@ export type CategoryUpdateWithoutFinancialTransactionsInput = {
   user?: Prisma.UserUpdateOneWithoutCategoriesNestedInput
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateWithoutFinancialTransactionsInput = {
@@ -699,6 +727,7 @@ export type CategoryUncheckedUpdateWithoutFinancialTransactionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryCreateWithoutTransactionSplitsInput = {
@@ -714,6 +743,7 @@ export type CategoryCreateWithoutTransactionSplitsInput = {
   user?: Prisma.UserCreateNestedOneWithoutCategoriesInput
   financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUncheckedCreateWithoutTransactionSplitsInput = {
@@ -729,6 +759,7 @@ export type CategoryUncheckedCreateWithoutTransactionSplitsInput = {
   updatedAt?: Date | string
   financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutCategoryInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryCreateOrConnectWithoutTransactionSplitsInput = {
@@ -760,6 +791,7 @@ export type CategoryUpdateWithoutTransactionSplitsInput = {
   user?: Prisma.UserUpdateOneWithoutCategoriesNestedInput
   financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateWithoutTransactionSplitsInput = {
@@ -775,6 +807,7 @@ export type CategoryUncheckedUpdateWithoutTransactionSplitsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryCreateWithoutRecurringRulesInput = {
@@ -790,6 +823,7 @@ export type CategoryCreateWithoutRecurringRulesInput = {
   user?: Prisma.UserCreateNestedOneWithoutCategoriesInput
   financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryUncheckedCreateWithoutRecurringRulesInput = {
@@ -805,6 +839,7 @@ export type CategoryUncheckedCreateWithoutRecurringRulesInput = {
   updatedAt?: Date | string
   financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutCategoryInput
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutCategoryInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCategoryInput
 }
 
 export type CategoryCreateOrConnectWithoutRecurringRulesInput = {
@@ -836,6 +871,7 @@ export type CategoryUpdateWithoutRecurringRulesInput = {
   user?: Prisma.UserUpdateOneWithoutCategoriesNestedInput
   financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateWithoutRecurringRulesInput = {
@@ -851,6 +887,87 @@ export type CategoryUncheckedUpdateWithoutRecurringRulesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCategoryNestedInput
+}
+
+export type CategoryCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  name: string
+  kind: $Enums.CategoryKind
+  color?: string | null
+  icon?: string | null
+  isSystem?: boolean
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutCategoriesInput
+  financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutCategoryInput
+  transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutCategoryInput
+  recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutCategoryInput
+}
+
+export type CategoryUncheckedCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  userId?: string | null
+  name: string
+  kind: $Enums.CategoryKind
+  color?: string | null
+  icon?: string | null
+  isSystem?: boolean
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutCategoryInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutCategoryInput
+  recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutCategoryInput
+}
+
+export type CategoryCreateOrConnectWithoutCreditCardOperationsInput = {
+  where: Prisma.CategoryWhereUniqueInput
+  create: Prisma.XOR<Prisma.CategoryCreateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedCreateWithoutCreditCardOperationsInput>
+}
+
+export type CategoryUpsertWithoutCreditCardOperationsInput = {
+  update: Prisma.XOR<Prisma.CategoryUpdateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedUpdateWithoutCreditCardOperationsInput>
+  create: Prisma.XOR<Prisma.CategoryCreateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedCreateWithoutCreditCardOperationsInput>
+  where?: Prisma.CategoryWhereInput
+}
+
+export type CategoryUpdateToOneWithWhereWithoutCreditCardOperationsInput = {
+  where?: Prisma.CategoryWhereInput
+  data: Prisma.XOR<Prisma.CategoryUpdateWithoutCreditCardOperationsInput, Prisma.CategoryUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
+export type CategoryUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumCategoryKindFieldUpdateOperationsInput | $Enums.CategoryKind
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutCategoriesNestedInput
+  financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutCategoryNestedInput
+  transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutCategoryNestedInput
+  recurringRules?: Prisma.RecurringRuleUpdateManyWithoutCategoryNestedInput
+}
+
+export type CategoryUncheckedUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumCategoryKindFieldUpdateOperationsInput | $Enums.CategoryKind
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isSystem?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutCategoryNestedInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutCategoryNestedInput
+  recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryCreateManyUserInput = {
@@ -878,6 +995,7 @@ export type CategoryUpdateWithoutUserInput = {
   financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateWithoutUserInput = {
@@ -893,6 +1011,7 @@ export type CategoryUncheckedUpdateWithoutUserInput = {
   financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutCategoryNestedInput
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutCategoryNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutCategoryNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCategoryNestedInput
 }
 
 export type CategoryUncheckedUpdateManyWithoutUserInput = {
@@ -916,12 +1035,14 @@ export type CategoryCountOutputType = {
   financialTransactions: number
   transactionSplits: number
   recurringRules: number
+  creditCardOperations: number
 }
 
 export type CategoryCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   financialTransactions?: boolean | CategoryCountOutputTypeCountFinancialTransactionsArgs
   transactionSplits?: boolean | CategoryCountOutputTypeCountTransactionSplitsArgs
   recurringRules?: boolean | CategoryCountOutputTypeCountRecurringRulesArgs
+  creditCardOperations?: boolean | CategoryCountOutputTypeCountCreditCardOperationsArgs
 }
 
 /**
@@ -955,6 +1076,13 @@ export type CategoryCountOutputTypeCountRecurringRulesArgs<ExtArgs extends runti
   where?: Prisma.RecurringRuleWhereInput
 }
 
+/**
+ * CategoryCountOutputType without action
+ */
+export type CategoryCountOutputTypeCountCreditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardOperationWhereInput
+}
+
 
 export type CategorySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -971,6 +1099,7 @@ export type CategorySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   financialTransactions?: boolean | Prisma.Category$financialTransactionsArgs<ExtArgs>
   transactionSplits?: boolean | Prisma.Category$transactionSplitsArgs<ExtArgs>
   recurringRules?: boolean | Prisma.Category$recurringRulesArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.Category$creditCardOperationsArgs<ExtArgs>
   _count?: boolean | Prisma.CategoryCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["category"]>
 
@@ -1021,6 +1150,7 @@ export type CategoryInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   financialTransactions?: boolean | Prisma.Category$financialTransactionsArgs<ExtArgs>
   transactionSplits?: boolean | Prisma.Category$transactionSplitsArgs<ExtArgs>
   recurringRules?: boolean | Prisma.Category$recurringRulesArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.Category$creditCardOperationsArgs<ExtArgs>
   _count?: boolean | Prisma.CategoryCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CategoryIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1037,6 +1167,7 @@ export type $CategoryPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     financialTransactions: Prisma.$FinancialTransactionPayload<ExtArgs>[]
     transactionSplits: Prisma.$TransactionSplitPayload<ExtArgs>[]
     recurringRules: Prisma.$RecurringRulePayload<ExtArgs>[]
+    creditCardOperations: Prisma.$CreditCardOperationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1447,6 +1578,7 @@ export interface Prisma__CategoryClient<T, Null = never, ExtArgs extends runtime
   financialTransactions<T extends Prisma.Category$financialTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Category$financialTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FinancialTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transactionSplits<T extends Prisma.Category$transactionSplitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Category$transactionSplitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionSplitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   recurringRules<T extends Prisma.Category$recurringRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Category$recurringRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecurringRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  creditCardOperations<T extends Prisma.Category$creditCardOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Category$creditCardOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1975,6 +2107,30 @@ export type Category$recurringRulesArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.RecurringRuleScalarFieldEnum | Prisma.RecurringRuleScalarFieldEnum[]
+}
+
+/**
+ * Category.creditCardOperations
+ */
+export type Category$creditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardOperation
+   */
+  select?: Prisma.CreditCardOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardOperation
+   */
+  omit?: Prisma.CreditCardOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardOperationInclude<ExtArgs> | null
+  where?: Prisma.CreditCardOperationWhereInput
+  orderBy?: Prisma.CreditCardOperationOrderByWithRelationInput | Prisma.CreditCardOperationOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardOperationScalarFieldEnum | Prisma.CreditCardOperationScalarFieldEnum[]
 }
 
 /**

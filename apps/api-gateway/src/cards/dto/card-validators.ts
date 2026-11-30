@@ -3,7 +3,7 @@
  * Anti-duplicación: todos los DTOs de cards importan desde aquí.
  */
 
-import { CARD_VALIDATION, parseMoney } from '@app/shared';
+import { CARD_VALIDATION, isValidGregorianDate, parseMoney } from '@app/shared';
 import { Transform } from 'class-transformer';
 import { registerDecorator, ValidationArguments, ValidationOptions } from 'class-validator';
 
@@ -114,6 +114,80 @@ export function parseOptionalBooleanQuery(value: unknown): unknown {
     const normalized = value.trim().toLowerCase();
     if (normalized === 'true') return true;
     if (normalized === 'false') return false;
+  }
+  return value;
+}
+
+// ---------------------------------------------------------------------------
+// IsCardInstallmentsCount (integer 1..60, NO string coercion)
+// ---------------------------------------------------------------------------
+
+export function IsCardInstallmentsCount(validationOptions?: ValidationOptions): PropertyDecorator {
+  return (object: object, propertyName: string | symbol) => {
+    registerDecorator({
+      name: 'isCardInstallmentsCount',
+      target: object.constructor,
+      propertyName: String(propertyName),
+      options: validationOptions,
+      validator: {
+        validate(value: unknown): boolean {
+          return (
+            typeof value === 'number' &&
+            Number.isInteger(value) &&
+            value >= CARD_VALIDATION.INSTALLMENTS_MIN &&
+            value <= CARD_VALIDATION.INSTALLMENTS_MAX
+          );
+        },
+        defaultMessage(args: ValidationArguments): string {
+          return `${args.property} must be an integer between ${CARD_VALIDATION.INSTALLMENTS_MIN} and ${CARD_VALIDATION.INSTALLMENTS_MAX}`;
+        },
+      },
+    });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// IsCardGregorianDateString (strict YYYY-MM-DD real Gregorian date)
+// ---------------------------------------------------------------------------
+
+export function IsCardGregorianDateString(
+  validationOptions?: ValidationOptions,
+): PropertyDecorator {
+  return (object: object, propertyName: string | symbol) => {
+    registerDecorator({
+      name: 'isCardGregorianDateString',
+      target: object.constructor,
+      propertyName: String(propertyName),
+      options: validationOptions,
+      validator: {
+        validate(value: unknown): boolean {
+          return typeof value === 'string' && isValidGregorianDate(value);
+        },
+        defaultMessage(args: ValidationArguments): string {
+          return `${args.property} must be a valid Gregorian calendar date in YYYY-MM-DD format`;
+        },
+      },
+    });
+  };
+}
+
+// ---------------------------------------------------------------------------
+// parseStrictPositiveIntQuery — for @Query() integer pagination fields
+// ---------------------------------------------------------------------------
+
+export function parseStrictPositiveIntQuery(value: unknown): unknown {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value === 'number') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return value;
+    }
+    return Number.parseInt(trimmed, 10);
   }
   return value;
 }

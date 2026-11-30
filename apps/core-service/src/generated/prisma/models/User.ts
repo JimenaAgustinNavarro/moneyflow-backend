@@ -233,6 +233,8 @@ export type UserWhereInput = {
   recurringRules?: Prisma.RecurringRuleListRelationFilter
   recurringOccurrences?: Prisma.RecurringOccurrenceListRelationFilter
   creditCards?: Prisma.CreditCardListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
+  creditCardInstallments?: Prisma.CreditCardInstallmentListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -257,6 +259,8 @@ export type UserOrderByWithRelationInput = {
   recurringRules?: Prisma.RecurringRuleOrderByRelationAggregateInput
   recurringOccurrences?: Prisma.RecurringOccurrenceOrderByRelationAggregateInput
   creditCards?: Prisma.CreditCardOrderByRelationAggregateInput
+  creditCardOperations?: Prisma.CreditCardOperationOrderByRelationAggregateInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -284,6 +288,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   recurringRules?: Prisma.RecurringRuleListRelationFilter
   recurringOccurrences?: Prisma.RecurringOccurrenceListRelationFilter
   creditCards?: Prisma.CreditCardListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
+  creditCardInstallments?: Prisma.CreditCardInstallmentListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -340,6 +346,8 @@ export type UserCreateInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -364,6 +372,8 @@ export type UserUncheckedCreateInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -388,6 +398,8 @@ export type UserUpdateInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -412,6 +424,8 @@ export type UserUncheckedUpdateInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -676,6 +690,34 @@ export type UserUpdateOneRequiredWithoutCreditCardsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreditCardsInput, Prisma.UserUpdateWithoutCreditCardsInput>, Prisma.UserUncheckedUpdateWithoutCreditCardsInput>
 }
 
+export type UserCreateNestedOneWithoutCreditCardOperationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreditCardOperationsInput, Prisma.UserUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreditCardOperationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCreditCardOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreditCardOperationsInput, Prisma.UserUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreditCardOperationsInput
+  upsert?: Prisma.UserUpsertWithoutCreditCardOperationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreditCardOperationsInput, Prisma.UserUpdateWithoutCreditCardOperationsInput>, Prisma.UserUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
+export type UserCreateNestedOneWithoutCreditCardInstallmentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedCreateWithoutCreditCardInstallmentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreditCardInstallmentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCreditCardInstallmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedCreateWithoutCreditCardInstallmentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreditCardInstallmentsInput
+  upsert?: Prisma.UserUpsertWithoutCreditCardInstallmentsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCreditCardInstallmentsInput, Prisma.UserUpdateWithoutCreditCardInstallmentsInput>, Prisma.UserUncheckedUpdateWithoutCreditCardInstallmentsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -697,6 +739,8 @@ export type UserCreateWithoutSessionsInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -720,6 +764,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -759,6 +805,8 @@ export type UserUpdateWithoutSessionsInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -782,6 +830,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuthTokensInput = {
@@ -805,6 +855,8 @@ export type UserCreateWithoutAuthTokensInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthTokensInput = {
@@ -828,6 +880,8 @@ export type UserUncheckedCreateWithoutAuthTokensInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthTokensInput = {
@@ -867,6 +921,8 @@ export type UserUpdateWithoutAuthTokensInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthTokensInput = {
@@ -890,6 +946,8 @@ export type UserUncheckedUpdateWithoutAuthTokensInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -913,6 +971,8 @@ export type UserCreateWithoutAuditLogsInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -936,6 +996,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -975,6 +1037,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -998,6 +1062,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFundsInput = {
@@ -1021,6 +1087,8 @@ export type UserCreateWithoutFundsInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFundsInput = {
@@ -1044,6 +1112,8 @@ export type UserUncheckedCreateWithoutFundsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFundsInput = {
@@ -1083,6 +1153,8 @@ export type UserUpdateWithoutFundsInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFundsInput = {
@@ -1106,6 +1178,8 @@ export type UserUncheckedUpdateWithoutFundsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCategoriesInput = {
@@ -1129,6 +1203,8 @@ export type UserCreateWithoutCategoriesInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCategoriesInput = {
@@ -1152,6 +1228,8 @@ export type UserUncheckedCreateWithoutCategoriesInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCategoriesInput = {
@@ -1191,6 +1269,8 @@ export type UserUpdateWithoutCategoriesInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCategoriesInput = {
@@ -1214,6 +1294,8 @@ export type UserUncheckedUpdateWithoutCategoriesInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFinancialTransactionsInput = {
@@ -1237,6 +1319,8 @@ export type UserCreateWithoutFinancialTransactionsInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFinancialTransactionsInput = {
@@ -1260,6 +1344,8 @@ export type UserUncheckedCreateWithoutFinancialTransactionsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFinancialTransactionsInput = {
@@ -1299,6 +1385,8 @@ export type UserUpdateWithoutFinancialTransactionsInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFinancialTransactionsInput = {
@@ -1322,6 +1410,8 @@ export type UserUncheckedUpdateWithoutFinancialTransactionsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFundEntriesInput = {
@@ -1345,6 +1435,8 @@ export type UserCreateWithoutFundEntriesInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFundEntriesInput = {
@@ -1368,6 +1460,8 @@ export type UserUncheckedCreateWithoutFundEntriesInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFundEntriesInput = {
@@ -1407,6 +1501,8 @@ export type UserUpdateWithoutFundEntriesInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFundEntriesInput = {
@@ -1430,6 +1526,8 @@ export type UserUncheckedUpdateWithoutFundEntriesInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTransactionSplitsInput = {
@@ -1453,6 +1551,8 @@ export type UserCreateWithoutTransactionSplitsInput = {
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTransactionSplitsInput = {
@@ -1476,6 +1576,8 @@ export type UserUncheckedCreateWithoutTransactionSplitsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTransactionSplitsInput = {
@@ -1515,6 +1617,8 @@ export type UserUpdateWithoutTransactionSplitsInput = {
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTransactionSplitsInput = {
@@ -1538,6 +1642,8 @@ export type UserUncheckedUpdateWithoutTransactionSplitsInput = {
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRecurringRulesInput = {
@@ -1561,6 +1667,8 @@ export type UserCreateWithoutRecurringRulesInput = {
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRecurringRulesInput = {
@@ -1584,6 +1692,8 @@ export type UserUncheckedCreateWithoutRecurringRulesInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRecurringRulesInput = {
@@ -1623,6 +1733,8 @@ export type UserUpdateWithoutRecurringRulesInput = {
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRecurringRulesInput = {
@@ -1646,6 +1758,8 @@ export type UserUncheckedUpdateWithoutRecurringRulesInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRecurringOccurrencesInput = {
@@ -1669,6 +1783,8 @@ export type UserCreateWithoutRecurringOccurrencesInput = {
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutUserInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRecurringOccurrencesInput = {
@@ -1692,6 +1808,8 @@ export type UserUncheckedCreateWithoutRecurringOccurrencesInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutUserInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRecurringOccurrencesInput = {
@@ -1731,6 +1849,8 @@ export type UserUpdateWithoutRecurringOccurrencesInput = {
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutUserNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRecurringOccurrencesInput = {
@@ -1754,6 +1874,8 @@ export type UserUncheckedUpdateWithoutRecurringOccurrencesInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutUserNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCreditCardsInput = {
@@ -1777,6 +1899,8 @@ export type UserCreateWithoutCreditCardsInput = {
   transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutUserInput
   recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCreditCardsInput = {
@@ -1800,6 +1924,8 @@ export type UserUncheckedCreateWithoutCreditCardsInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutUserInput
   recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCreditCardsInput = {
@@ -1839,6 +1965,8 @@ export type UserUpdateWithoutCreditCardsInput = {
   transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutUserNestedInput
   recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCreditCardsInput = {
@@ -1862,6 +1990,240 @@ export type UserUncheckedUpdateWithoutCreditCardsInput = {
   transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutUserNestedInput
   recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
   recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  fullName: string
+  preferredCurrency?: string
+  timezone?: string
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuthAuditLogCreateNestedManyWithoutUserInput
+  funds?: Prisma.FundCreateNestedManyWithoutUserInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutUserInput
+  financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutUserInput
+  fundEntries?: Prisma.FundEntryCreateNestedManyWithoutUserInput
+  transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutUserInput
+  recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
+  creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  fullName: string
+  preferredCurrency?: string
+  timezone?: string
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuthAuditLogUncheckedCreateNestedManyWithoutUserInput
+  funds?: Prisma.FundUncheckedCreateNestedManyWithoutUserInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutUserInput
+  financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutUserInput
+  fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutUserInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutUserInput
+  recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
+  creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutCreditCardOperationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreditCardOperationsInput, Prisma.UserUncheckedCreateWithoutCreditCardOperationsInput>
+}
+
+export type UserUpsertWithoutCreditCardOperationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCreditCardOperationsInput, Prisma.UserUncheckedUpdateWithoutCreditCardOperationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreditCardOperationsInput, Prisma.UserUncheckedCreateWithoutCreditCardOperationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCreditCardOperationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCreditCardOperationsInput, Prisma.UserUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
+export type UserUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  preferredCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuthAuditLogUpdateManyWithoutUserNestedInput
+  funds?: Prisma.FundUpdateManyWithoutUserNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutUserNestedInput
+  financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutUserNestedInput
+  fundEntries?: Prisma.FundEntryUpdateManyWithoutUserNestedInput
+  transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutUserNestedInput
+  recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
+  creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  preferredCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuthAuditLogUncheckedUpdateManyWithoutUserNestedInput
+  funds?: Prisma.FundUncheckedUpdateManyWithoutUserNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutUserNestedInput
+  financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutUserNestedInput
+  fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutUserNestedInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutUserNestedInput
+  recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
+  creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardInstallments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutCreditCardInstallmentsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  fullName: string
+  preferredCurrency?: string
+  timezone?: string
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuthAuditLogCreateNestedManyWithoutUserInput
+  funds?: Prisma.FundCreateNestedManyWithoutUserInput
+  categories?: Prisma.CategoryCreateNestedManyWithoutUserInput
+  financialTransactions?: Prisma.FinancialTransactionCreateNestedManyWithoutUserInput
+  fundEntries?: Prisma.FundEntryCreateNestedManyWithoutUserInput
+  transactionSplits?: Prisma.TransactionSplitCreateNestedManyWithoutUserInput
+  recurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutUserInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceCreateNestedManyWithoutUserInput
+  creditCards?: Prisma.CreditCardCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutCreditCardInstallmentsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  fullName: string
+  preferredCurrency?: string
+  timezone?: string
+  emailVerifiedAt?: Date | string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuthAuditLogUncheckedCreateNestedManyWithoutUserInput
+  funds?: Prisma.FundUncheckedCreateNestedManyWithoutUserInput
+  categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutUserInput
+  financialTransactions?: Prisma.FinancialTransactionUncheckedCreateNestedManyWithoutUserInput
+  fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutUserInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedCreateNestedManyWithoutUserInput
+  recurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutUserInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedCreateNestedManyWithoutUserInput
+  creditCards?: Prisma.CreditCardUncheckedCreateNestedManyWithoutUserInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutCreditCardInstallmentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedCreateWithoutCreditCardInstallmentsInput>
+}
+
+export type UserUpsertWithoutCreditCardInstallmentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedUpdateWithoutCreditCardInstallmentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedCreateWithoutCreditCardInstallmentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCreditCardInstallmentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCreditCardInstallmentsInput, Prisma.UserUncheckedUpdateWithoutCreditCardInstallmentsInput>
+}
+
+export type UserUpdateWithoutCreditCardInstallmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  preferredCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuthAuditLogUpdateManyWithoutUserNestedInput
+  funds?: Prisma.FundUpdateManyWithoutUserNestedInput
+  categories?: Prisma.CategoryUpdateManyWithoutUserNestedInput
+  financialTransactions?: Prisma.FinancialTransactionUpdateManyWithoutUserNestedInput
+  fundEntries?: Prisma.FundEntryUpdateManyWithoutUserNestedInput
+  transactionSplits?: Prisma.TransactionSplitUpdateManyWithoutUserNestedInput
+  recurringRules?: Prisma.RecurringRuleUpdateManyWithoutUserNestedInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUpdateManyWithoutUserNestedInput
+  creditCards?: Prisma.CreditCardUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCreditCardInstallmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  fullName?: Prisma.StringFieldUpdateOperationsInput | string
+  preferredCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  timezone?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuthAuditLogUncheckedUpdateManyWithoutUserNestedInput
+  funds?: Prisma.FundUncheckedUpdateManyWithoutUserNestedInput
+  categories?: Prisma.CategoryUncheckedUpdateManyWithoutUserNestedInput
+  financialTransactions?: Prisma.FinancialTransactionUncheckedUpdateManyWithoutUserNestedInput
+  fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutUserNestedInput
+  transactionSplits?: Prisma.TransactionSplitUncheckedUpdateManyWithoutUserNestedInput
+  recurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutUserNestedInput
+  recurringOccurrences?: Prisma.RecurringOccurrenceUncheckedUpdateManyWithoutUserNestedInput
+  creditCards?: Prisma.CreditCardUncheckedUpdateManyWithoutUserNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1881,6 +2243,8 @@ export type UserCountOutputType = {
   recurringRules: number
   recurringOccurrences: number
   creditCards: number
+  creditCardOperations: number
+  creditCardInstallments: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1895,6 +2259,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   recurringRules?: boolean | UserCountOutputTypeCountRecurringRulesArgs
   recurringOccurrences?: boolean | UserCountOutputTypeCountRecurringOccurrencesArgs
   creditCards?: boolean | UserCountOutputTypeCountCreditCardsArgs
+  creditCardOperations?: boolean | UserCountOutputTypeCountCreditCardOperationsArgs
+  creditCardInstallments?: boolean | UserCountOutputTypeCountCreditCardInstallmentsArgs
 }
 
 /**
@@ -1984,6 +2350,20 @@ export type UserCountOutputTypeCountCreditCardsArgs<ExtArgs extends runtime.Type
   where?: Prisma.CreditCardWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardOperationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreditCardInstallmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardInstallmentWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2007,6 +2387,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   recurringRules?: boolean | Prisma.User$recurringRulesArgs<ExtArgs>
   recurringOccurrences?: boolean | Prisma.User$recurringOccurrencesArgs<ExtArgs>
   creditCards?: boolean | Prisma.User$creditCardsArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.User$creditCardOperationsArgs<ExtArgs>
+  creditCardInstallments?: boolean | Prisma.User$creditCardInstallmentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2062,6 +2444,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   recurringRules?: boolean | Prisma.User$recurringRulesArgs<ExtArgs>
   recurringOccurrences?: boolean | Prisma.User$recurringOccurrencesArgs<ExtArgs>
   creditCards?: boolean | Prisma.User$creditCardsArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.User$creditCardOperationsArgs<ExtArgs>
+  creditCardInstallments?: boolean | Prisma.User$creditCardInstallmentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2081,6 +2465,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     recurringRules: Prisma.$RecurringRulePayload<ExtArgs>[]
     recurringOccurrences: Prisma.$RecurringOccurrencePayload<ExtArgs>[]
     creditCards: Prisma.$CreditCardPayload<ExtArgs>[]
+    creditCardOperations: Prisma.$CreditCardOperationPayload<ExtArgs>[]
+    creditCardInstallments: Prisma.$CreditCardInstallmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2498,6 +2884,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   recurringRules<T extends Prisma.User$recurringRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recurringRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecurringRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   recurringOccurrences<T extends Prisma.User$recurringOccurrencesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recurringOccurrencesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecurringOccurrencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   creditCards<T extends Prisma.User$creditCardsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$creditCardsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  creditCardOperations<T extends Prisma.User$creditCardOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$creditCardOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  creditCardInstallments<T extends Prisma.User$creditCardInstallmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$creditCardInstallmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardInstallmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3191,6 +3579,54 @@ export type User$creditCardsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.CreditCardScalarFieldEnum | Prisma.CreditCardScalarFieldEnum[]
+}
+
+/**
+ * User.creditCardOperations
+ */
+export type User$creditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardOperation
+   */
+  select?: Prisma.CreditCardOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardOperation
+   */
+  omit?: Prisma.CreditCardOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardOperationInclude<ExtArgs> | null
+  where?: Prisma.CreditCardOperationWhereInput
+  orderBy?: Prisma.CreditCardOperationOrderByWithRelationInput | Prisma.CreditCardOperationOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardOperationScalarFieldEnum | Prisma.CreditCardOperationScalarFieldEnum[]
+}
+
+/**
+ * User.creditCardInstallments
+ */
+export type User$creditCardInstallmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardInstallment
+   */
+  select?: Prisma.CreditCardInstallmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardInstallment
+   */
+  omit?: Prisma.CreditCardInstallmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardInstallmentInclude<ExtArgs> | null
+  where?: Prisma.CreditCardInstallmentWhereInput
+  orderBy?: Prisma.CreditCardInstallmentOrderByWithRelationInput | Prisma.CreditCardInstallmentOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardInstallmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardInstallmentScalarFieldEnum | Prisma.CreditCardInstallmentScalarFieldEnum[]
 }
 
 /**

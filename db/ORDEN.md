@@ -22,6 +22,7 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
 | `0004` | `0004_seed_system_categories.sql` | `MF-012` | `2026-11-22` | `0003` | `A14DDA2DADEFF92405C8B8E86B614230A612BDE2F9FA6C2ECA9E64C70D8083FA` | Aplicada |
 | `0005` | `0005_recurring_obligations.sql` | `MF-023` | `2026-11-27` | `0003` | `C58114AC9810764F261DF1DEFB6A289D697DAD8332430027C4A3955DEABC1B21` | Aplicada |
 | `0006` | `0006_credit_cards.sql` | `MF-025` | `2026-11-28` | `0003` | `79581864ADE34398EC2ACD905F5E5387FA2720037471649A50EB5BB40C3BA1D5` | Aplicada |
+| `0007` | `0007_credit_card_operations.sql` | `MF-026-01` | `2026-11-30` | `0003`, `0006` | `0BBBEBFF3D3956732AB7A8FF3A8587A558EC1986057015A7A13E93365094E75F` | Aplicada |
 
 ---
 
@@ -148,5 +149,27 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
   ```sql
   DROP TRIGGER IF EXISTS trg_credit_cards_set_updated_at ON public.credit_cards;
   DROP TABLE IF EXISTS public.credit_cards;
+  ```
+
+### `0007_credit_card_operations.sql`
+- **Motivo:** Agregar el valor `CARD_PAYMENT` a `public.transaction_type`, crear los enums `credit_card_operation_kind`, `credit_card_operation_status` y `credit_card_installment_status`, y crear las tablas `credit_card_operations` y `credit_card_installments` con FKs compuestas de aislamiento `(user_id, currency)`, CHECKs de cuotas/fechas (`billing_start <= billing_end`, `payment_due_date >= billing_end`, `amount > 0`) y triggers `updated_at`.
+- **Dependencias:** `0003_financial_core.sql` y `0006_credit_cards.sql` aplicadas (`public.users`, `public.categories`, `public.funds`, `public.financial_transactions`, `public.credit_cards`, `transaction_type`, `currency_code` y `set_updated_at_timestamp()`).
+- **Comando de ejecución:**
+  ```powershell
+  Get-Content -LiteralPath db/migrations/0007_credit_card_operations.sql -Raw | docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -v ON_ERROR_STOP=1
+  ```
+- **Validación:**
+  ```powershell
+  docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -c "\d public.credit_card_operations" -c "\d public.credit_card_installments"
+  ```
+- **Rollback:**
+  ```sql
+  DROP TRIGGER IF EXISTS trg_credit_card_installments_set_updated_at ON public.credit_card_installments;
+  DROP TRIGGER IF EXISTS trg_credit_card_operations_set_updated_at ON public.credit_card_operations;
+  DROP TABLE IF EXISTS public.credit_card_installments;
+  DROP TABLE IF EXISTS public.credit_card_operations;
+  DROP TYPE IF EXISTS public.credit_card_installment_status;
+  DROP TYPE IF EXISTS public.credit_card_operation_status;
+  DROP TYPE IF EXISTS public.credit_card_operation_kind;
   ```
 

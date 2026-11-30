@@ -65,7 +65,8 @@ export const TransactionType = {
   TRANSFER: 'TRANSFER',
   ADJUSTMENT: 'ADJUSTMENT',
   VOID: 'VOID',
-  REFUND: 'REFUND'
+  REFUND: 'REFUND',
+  CARD_PAYMENT: 'CARD_PAYMENT'
 } as const
 
 export type TransactionType = (typeof TransactionType)[keyof typeof TransactionType]
@@ -96,3 +97,27 @@ export const RecurringOccurrenceStatus = {
 } as const
 
 export type RecurringOccurrenceStatus = (typeof RecurringOccurrenceStatus)[keyof typeof RecurringOccurrenceStatus]
+
+
+export const CreditCardOperationKind = {
+  PURCHASE: 'PURCHASE',
+  PAYMENT: 'PAYMENT'
+} as const
+
+export type CreditCardOperationKind = (typeof CreditCardOperationKind)[keyof typeof CreditCardOperationKind]
+
+
+export const CreditCardOperationStatus = {
+  POSTED: 'POSTED',
+  VOIDED: 'VOIDED'
+} as const
+
+export type CreditCardOperationStatus = (typeof CreditCardOperationStatus)[keyof typeof CreditCardOperationStatus]
+
+
+export const CreditCardInstallmentStatus = {
+  SCHEDULED: 'SCHEDULED',
+  VOIDED: 'VOIDED'
+} as const
+
+export type CreditCardInstallmentStatus = (typeof CreditCardInstallmentStatus)[keyof typeof CreditCardInstallmentStatus]

@@ -301,6 +301,8 @@ export type CreditCardWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"CreditCard"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CreditCard"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  operations?: Prisma.CreditCardOperationListRelationFilter
+  installments?: Prisma.CreditCardInstallmentListRelationFilter
 }
 
 export type CreditCardOrderByWithRelationInput = {
@@ -318,6 +320,8 @@ export type CreditCardOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  operations?: Prisma.CreditCardOperationOrderByRelationAggregateInput
+  installments?: Prisma.CreditCardInstallmentOrderByRelationAggregateInput
 }
 
 export type CreditCardWhereUniqueInput = Prisma.AtLeast<{
@@ -340,6 +344,8 @@ export type CreditCardWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"CreditCard"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"CreditCard"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  operations?: Prisma.CreditCardOperationListRelationFilter
+  installments?: Prisma.CreditCardInstallmentListRelationFilter
 }, "id" | "id_userId" | "id_userId_currency">
 
 export type CreditCardOrderByWithAggregationInput = {
@@ -396,6 +402,8 @@ export type CreditCardCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCreditCardsInput
+  operations?: Prisma.CreditCardOperationCreateNestedManyWithoutCreditCardInput
+  installments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutCreditCardInput
 }
 
 export type CreditCardUncheckedCreateInput = {
@@ -412,6 +420,8 @@ export type CreditCardUncheckedCreateInput = {
   isArchived?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  operations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCreditCardInput
+  installments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutCreditCardInput
 }
 
 export type CreditCardUpdateInput = {
@@ -428,6 +438,8 @@ export type CreditCardUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCreditCardsNestedInput
+  operations?: Prisma.CreditCardOperationUpdateManyWithoutCreditCardNestedInput
+  installments?: Prisma.CreditCardInstallmentUpdateManyWithoutCreditCardNestedInput
 }
 
 export type CreditCardUncheckedUpdateInput = {
@@ -444,6 +456,8 @@ export type CreditCardUncheckedUpdateInput = {
   isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  operations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCreditCardNestedInput
+  installments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutCreditCardNestedInput
 }
 
 export type CreditCardCreateManyInput = {
@@ -576,6 +590,11 @@ export type CreditCardSumOrderByAggregateInput = {
   paymentDueDay?: Prisma.SortOrder
 }
 
+export type CreditCardScalarRelationFilter = {
+  is?: Prisma.CreditCardWhereInput
+  isNot?: Prisma.CreditCardWhereInput
+}
+
 export type CreditCardCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.CreditCardCreateWithoutUserInput, Prisma.CreditCardUncheckedCreateWithoutUserInput> | Prisma.CreditCardCreateWithoutUserInput[] | Prisma.CreditCardUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.CreditCardCreateOrConnectWithoutUserInput | Prisma.CreditCardCreateOrConnectWithoutUserInput[]
@@ -618,6 +637,34 @@ export type CreditCardUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.CreditCardScalarWhereInput | Prisma.CreditCardScalarWhereInput[]
 }
 
+export type CreditCardCreateNestedOneWithoutOperationsInput = {
+  create?: Prisma.XOR<Prisma.CreditCardCreateWithoutOperationsInput, Prisma.CreditCardUncheckedCreateWithoutOperationsInput>
+  connectOrCreate?: Prisma.CreditCardCreateOrConnectWithoutOperationsInput
+  connect?: Prisma.CreditCardWhereUniqueInput
+}
+
+export type CreditCardUpdateOneRequiredWithoutOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.CreditCardCreateWithoutOperationsInput, Prisma.CreditCardUncheckedCreateWithoutOperationsInput>
+  connectOrCreate?: Prisma.CreditCardCreateOrConnectWithoutOperationsInput
+  upsert?: Prisma.CreditCardUpsertWithoutOperationsInput
+  connect?: Prisma.CreditCardWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CreditCardUpdateToOneWithWhereWithoutOperationsInput, Prisma.CreditCardUpdateWithoutOperationsInput>, Prisma.CreditCardUncheckedUpdateWithoutOperationsInput>
+}
+
+export type CreditCardCreateNestedOneWithoutInstallmentsInput = {
+  create?: Prisma.XOR<Prisma.CreditCardCreateWithoutInstallmentsInput, Prisma.CreditCardUncheckedCreateWithoutInstallmentsInput>
+  connectOrCreate?: Prisma.CreditCardCreateOrConnectWithoutInstallmentsInput
+  connect?: Prisma.CreditCardWhereUniqueInput
+}
+
+export type CreditCardUpdateOneRequiredWithoutInstallmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.CreditCardCreateWithoutInstallmentsInput, Prisma.CreditCardUncheckedCreateWithoutInstallmentsInput>
+  connectOrCreate?: Prisma.CreditCardCreateOrConnectWithoutInstallmentsInput
+  upsert?: Prisma.CreditCardUpsertWithoutInstallmentsInput
+  connect?: Prisma.CreditCardWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CreditCardUpdateToOneWithWhereWithoutInstallmentsInput, Prisma.CreditCardUpdateWithoutInstallmentsInput>, Prisma.CreditCardUncheckedUpdateWithoutInstallmentsInput>
+}
+
 export type CreditCardCreateWithoutUserInput = {
   id?: string
   name: string
@@ -631,6 +678,8 @@ export type CreditCardCreateWithoutUserInput = {
   isArchived?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  operations?: Prisma.CreditCardOperationCreateNestedManyWithoutCreditCardInput
+  installments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutCreditCardInput
 }
 
 export type CreditCardUncheckedCreateWithoutUserInput = {
@@ -646,6 +695,8 @@ export type CreditCardUncheckedCreateWithoutUserInput = {
   isArchived?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  operations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCreditCardInput
+  installments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutCreditCardInput
 }
 
 export type CreditCardCreateOrConnectWithoutUserInput = {
@@ -693,6 +744,174 @@ export type CreditCardScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"CreditCard"> | Date | string
 }
 
+export type CreditCardCreateWithoutOperationsInput = {
+  id?: string
+  name: string
+  issuer?: string | null
+  lastFour?: string | null
+  currency: $Enums.CurrencyCode
+  creditLimit: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay: number
+  paymentDueDay: number
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutCreditCardsInput
+  installments?: Prisma.CreditCardInstallmentCreateNestedManyWithoutCreditCardInput
+}
+
+export type CreditCardUncheckedCreateWithoutOperationsInput = {
+  id?: string
+  userId: string
+  name: string
+  issuer?: string | null
+  lastFour?: string | null
+  currency: $Enums.CurrencyCode
+  creditLimit: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay: number
+  paymentDueDay: number
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  installments?: Prisma.CreditCardInstallmentUncheckedCreateNestedManyWithoutCreditCardInput
+}
+
+export type CreditCardCreateOrConnectWithoutOperationsInput = {
+  where: Prisma.CreditCardWhereUniqueInput
+  create: Prisma.XOR<Prisma.CreditCardCreateWithoutOperationsInput, Prisma.CreditCardUncheckedCreateWithoutOperationsInput>
+}
+
+export type CreditCardUpsertWithoutOperationsInput = {
+  update: Prisma.XOR<Prisma.CreditCardUpdateWithoutOperationsInput, Prisma.CreditCardUncheckedUpdateWithoutOperationsInput>
+  create: Prisma.XOR<Prisma.CreditCardCreateWithoutOperationsInput, Prisma.CreditCardUncheckedCreateWithoutOperationsInput>
+  where?: Prisma.CreditCardWhereInput
+}
+
+export type CreditCardUpdateToOneWithWhereWithoutOperationsInput = {
+  where?: Prisma.CreditCardWhereInput
+  data: Prisma.XOR<Prisma.CreditCardUpdateWithoutOperationsInput, Prisma.CreditCardUncheckedUpdateWithoutOperationsInput>
+}
+
+export type CreditCardUpdateWithoutOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastFour?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentDueDay?: Prisma.IntFieldUpdateOperationsInput | number
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutCreditCardsNestedInput
+  installments?: Prisma.CreditCardInstallmentUpdateManyWithoutCreditCardNestedInput
+}
+
+export type CreditCardUncheckedUpdateWithoutOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastFour?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentDueDay?: Prisma.IntFieldUpdateOperationsInput | number
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  installments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutCreditCardNestedInput
+}
+
+export type CreditCardCreateWithoutInstallmentsInput = {
+  id?: string
+  name: string
+  issuer?: string | null
+  lastFour?: string | null
+  currency: $Enums.CurrencyCode
+  creditLimit: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay: number
+  paymentDueDay: number
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutCreditCardsInput
+  operations?: Prisma.CreditCardOperationCreateNestedManyWithoutCreditCardInput
+}
+
+export type CreditCardUncheckedCreateWithoutInstallmentsInput = {
+  id?: string
+  userId: string
+  name: string
+  issuer?: string | null
+  lastFour?: string | null
+  currency: $Enums.CurrencyCode
+  creditLimit: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay: number
+  paymentDueDay: number
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  operations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutCreditCardInput
+}
+
+export type CreditCardCreateOrConnectWithoutInstallmentsInput = {
+  where: Prisma.CreditCardWhereUniqueInput
+  create: Prisma.XOR<Prisma.CreditCardCreateWithoutInstallmentsInput, Prisma.CreditCardUncheckedCreateWithoutInstallmentsInput>
+}
+
+export type CreditCardUpsertWithoutInstallmentsInput = {
+  update: Prisma.XOR<Prisma.CreditCardUpdateWithoutInstallmentsInput, Prisma.CreditCardUncheckedUpdateWithoutInstallmentsInput>
+  create: Prisma.XOR<Prisma.CreditCardCreateWithoutInstallmentsInput, Prisma.CreditCardUncheckedCreateWithoutInstallmentsInput>
+  where?: Prisma.CreditCardWhereInput
+}
+
+export type CreditCardUpdateToOneWithWhereWithoutInstallmentsInput = {
+  where?: Prisma.CreditCardWhereInput
+  data: Prisma.XOR<Prisma.CreditCardUpdateWithoutInstallmentsInput, Prisma.CreditCardUncheckedUpdateWithoutInstallmentsInput>
+}
+
+export type CreditCardUpdateWithoutInstallmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastFour?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentDueDay?: Prisma.IntFieldUpdateOperationsInput | number
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutCreditCardsNestedInput
+  operations?: Prisma.CreditCardOperationUpdateManyWithoutCreditCardNestedInput
+}
+
+export type CreditCardUncheckedUpdateWithoutInstallmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  issuer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastFour?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentDebt?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  billingCloseDay?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentDueDay?: Prisma.IntFieldUpdateOperationsInput | number
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  operations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCreditCardNestedInput
+}
+
 export type CreditCardCreateManyUserInput = {
   id?: string
   name: string
@@ -721,6 +940,8 @@ export type CreditCardUpdateWithoutUserInput = {
   isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  operations?: Prisma.CreditCardOperationUpdateManyWithoutCreditCardNestedInput
+  installments?: Prisma.CreditCardInstallmentUpdateManyWithoutCreditCardNestedInput
 }
 
 export type CreditCardUncheckedUpdateWithoutUserInput = {
@@ -736,6 +957,8 @@ export type CreditCardUncheckedUpdateWithoutUserInput = {
   isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  operations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutCreditCardNestedInput
+  installments?: Prisma.CreditCardInstallmentUncheckedUpdateManyWithoutCreditCardNestedInput
 }
 
 export type CreditCardUncheckedUpdateManyWithoutUserInput = {
@@ -754,6 +977,44 @@ export type CreditCardUncheckedUpdateManyWithoutUserInput = {
 }
 
 
+/**
+ * Count Type CreditCardCountOutputType
+ */
+
+export type CreditCardCountOutputType = {
+  operations: number
+  installments: number
+}
+
+export type CreditCardCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  operations?: boolean | CreditCardCountOutputTypeCountOperationsArgs
+  installments?: boolean | CreditCardCountOutputTypeCountInstallmentsArgs
+}
+
+/**
+ * CreditCardCountOutputType without action
+ */
+export type CreditCardCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardCountOutputType
+   */
+  select?: Prisma.CreditCardCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * CreditCardCountOutputType without action
+ */
+export type CreditCardCountOutputTypeCountOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardOperationWhereInput
+}
+
+/**
+ * CreditCardCountOutputType without action
+ */
+export type CreditCardCountOutputTypeCountInstallmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardInstallmentWhereInput
+}
+
 
 export type CreditCardSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -770,6 +1031,9 @@ export type CreditCardSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  operations?: boolean | Prisma.CreditCard$operationsArgs<ExtArgs>
+  installments?: boolean | Prisma.CreditCard$installmentsArgs<ExtArgs>
+  _count?: boolean | Prisma.CreditCardCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["creditCard"]>
 
 export type CreditCardSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -825,6 +1089,9 @@ export type CreditCardSelectScalar = {
 export type CreditCardOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "name" | "issuer" | "lastFour" | "currency" | "creditLimit" | "currentDebt" | "billingCloseDay" | "paymentDueDay" | "isArchived" | "createdAt" | "updatedAt", ExtArgs["result"]["creditCard"]>
 export type CreditCardInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  operations?: boolean | Prisma.CreditCard$operationsArgs<ExtArgs>
+  installments?: boolean | Prisma.CreditCard$installmentsArgs<ExtArgs>
+  _count?: boolean | Prisma.CreditCardCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CreditCardIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -837,6 +1104,8 @@ export type $CreditCardPayload<ExtArgs extends runtime.Types.Extensions.Internal
   name: "CreditCard"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    operations: Prisma.$CreditCardOperationPayload<ExtArgs>[]
+    installments: Prisma.$CreditCardInstallmentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1247,6 +1516,8 @@ readonly fields: CreditCardFieldRefs;
 export interface Prisma__CreditCardClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  operations<T extends Prisma.CreditCard$operationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CreditCard$operationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  installments<T extends Prisma.CreditCard$installmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CreditCard$installmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardInstallmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1687,6 +1958,54 @@ export type CreditCardDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.In
    * Limit how many CreditCards to delete.
    */
   limit?: number
+}
+
+/**
+ * CreditCard.operations
+ */
+export type CreditCard$operationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardOperation
+   */
+  select?: Prisma.CreditCardOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardOperation
+   */
+  omit?: Prisma.CreditCardOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardOperationInclude<ExtArgs> | null
+  where?: Prisma.CreditCardOperationWhereInput
+  orderBy?: Prisma.CreditCardOperationOrderByWithRelationInput | Prisma.CreditCardOperationOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardOperationScalarFieldEnum | Prisma.CreditCardOperationScalarFieldEnum[]
+}
+
+/**
+ * CreditCard.installments
+ */
+export type CreditCard$installmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardInstallment
+   */
+  select?: Prisma.CreditCardInstallmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardInstallment
+   */
+  omit?: Prisma.CreditCardInstallmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardInstallmentInclude<ExtArgs> | null
+  where?: Prisma.CreditCardInstallmentWhereInput
+  orderBy?: Prisma.CreditCardInstallmentOrderByWithRelationInput | Prisma.CreditCardInstallmentOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardInstallmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardInstallmentScalarFieldEnum | Prisma.CreditCardInstallmentScalarFieldEnum[]
 }
 
 /**

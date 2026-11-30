@@ -62,7 +62,9 @@ export const ModelName = {
   TransactionSplit: 'TransactionSplit',
   RecurringRule: 'RecurringRule',
   RecurringOccurrence: 'RecurringOccurrence',
-  CreditCard: 'CreditCard'
+  CreditCard: 'CreditCard',
+  CreditCardOperation: 'CreditCardOperation',
+  CreditCardInstallment: 'CreditCardInstallment'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -283,6 +285,48 @@ export const CreditCardScalarFieldEnum = {
 } as const
 
 export type CreditCardScalarFieldEnum = (typeof CreditCardScalarFieldEnum)[keyof typeof CreditCardScalarFieldEnum]
+
+
+export const CreditCardOperationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  creditCardId: 'creditCardId',
+  transactionId: 'transactionId',
+  kind: 'kind',
+  status: 'status',
+  amount: 'amount',
+  currency: 'currency',
+  occurredOn: 'occurredOn',
+  description: 'description',
+  notes: 'notes',
+  categoryId: 'categoryId',
+  fundId: 'fundId',
+  installmentsCount: 'installmentsCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CreditCardOperationScalarFieldEnum = (typeof CreditCardOperationScalarFieldEnum)[keyof typeof CreditCardOperationScalarFieldEnum]
+
+
+export const CreditCardInstallmentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  operationId: 'operationId',
+  creditCardId: 'creditCardId',
+  installmentNumber: 'installmentNumber',
+  totalInstallments: 'totalInstallments',
+  amount: 'amount',
+  currency: 'currency',
+  billingStart: 'billingStart',
+  billingEnd: 'billingEnd',
+  paymentDueDate: 'paymentDueDate',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CreditCardInstallmentScalarFieldEnum = (typeof CreditCardInstallmentScalarFieldEnum)[keyof typeof CreditCardInstallmentScalarFieldEnum]
 
 
 export const SortOrder = {

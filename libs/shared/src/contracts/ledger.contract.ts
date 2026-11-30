@@ -17,7 +17,7 @@ export type RecordableTransactionType = 'INCOME' | 'EXPENSE';
 export type AdjustmentDirection = 'INCREASE' | 'DECREASE';
 
 export type TransactionTypeValue =
-  'INCOME' | 'EXPENSE' | 'TRANSFER' | 'ADJUSTMENT' | 'VOID' | 'REFUND';
+  'INCOME' | 'EXPENSE' | 'TRANSFER' | 'ADJUSTMENT' | 'VOID' | 'REFUND' | 'CARD_PAYMENT';
 
 export type TransactionStatusValue = 'POSTED' | 'VOIDED';
 

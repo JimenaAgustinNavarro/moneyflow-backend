@@ -237,6 +237,7 @@ export type FundWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   fundEntries?: Prisma.FundEntryListRelationFilter
   defaultForRecurringRules?: Prisma.RecurringRuleListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
 }
 
 export type FundOrderByWithRelationInput = {
@@ -254,6 +255,7 @@ export type FundOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   fundEntries?: Prisma.FundEntryOrderByRelationAggregateInput
   defaultForRecurringRules?: Prisma.RecurringRuleOrderByRelationAggregateInput
+  creditCardOperations?: Prisma.CreditCardOperationOrderByRelationAggregateInput
 }
 
 export type FundWhereUniqueInput = Prisma.AtLeast<{
@@ -276,6 +278,7 @@ export type FundWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   fundEntries?: Prisma.FundEntryListRelationFilter
   defaultForRecurringRules?: Prisma.RecurringRuleListRelationFilter
+  creditCardOperations?: Prisma.CreditCardOperationListRelationFilter
 }, "id" | "id_userId" | "id_userId_currency">
 
 export type FundOrderByWithAggregationInput = {
@@ -326,6 +329,7 @@ export type FundCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutFundsInput
   fundEntries?: Prisma.FundEntryCreateNestedManyWithoutFundInput
   defaultForRecurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutFundInput
 }
 
 export type FundUncheckedCreateInput = {
@@ -342,6 +346,7 @@ export type FundUncheckedCreateInput = {
   updatedAt?: Date | string
   fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutFundInput
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutFundInput
 }
 
 export type FundUpdateInput = {
@@ -358,6 +363,7 @@ export type FundUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutFundsNestedInput
   fundEntries?: Prisma.FundEntryUpdateManyWithoutFundNestedInput
   defaultForRecurringRules?: Prisma.RecurringRuleUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutFundNestedInput
 }
 
 export type FundUncheckedUpdateInput = {
@@ -374,6 +380,7 @@ export type FundUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutFundNestedInput
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutFundNestedInput
 }
 
 export type FundCreateManyInput = {
@@ -570,6 +577,22 @@ export type FundUpdateOneWithoutDefaultForRecurringRulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.FundUpdateToOneWithWhereWithoutDefaultForRecurringRulesInput, Prisma.FundUpdateWithoutDefaultForRecurringRulesInput>, Prisma.FundUncheckedUpdateWithoutDefaultForRecurringRulesInput>
 }
 
+export type FundCreateNestedOneWithoutCreditCardOperationsInput = {
+  create?: Prisma.XOR<Prisma.FundCreateWithoutCreditCardOperationsInput, Prisma.FundUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.FundCreateOrConnectWithoutCreditCardOperationsInput
+  connect?: Prisma.FundWhereUniqueInput
+}
+
+export type FundUpdateOneWithoutCreditCardOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.FundCreateWithoutCreditCardOperationsInput, Prisma.FundUncheckedCreateWithoutCreditCardOperationsInput>
+  connectOrCreate?: Prisma.FundCreateOrConnectWithoutCreditCardOperationsInput
+  upsert?: Prisma.FundUpsertWithoutCreditCardOperationsInput
+  disconnect?: Prisma.FundWhereInput | boolean
+  delete?: Prisma.FundWhereInput | boolean
+  connect?: Prisma.FundWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.FundUpdateToOneWithWhereWithoutCreditCardOperationsInput, Prisma.FundUpdateWithoutCreditCardOperationsInput>, Prisma.FundUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
 export type FundCreateWithoutUserInput = {
   id?: string
   name: string
@@ -583,6 +606,7 @@ export type FundCreateWithoutUserInput = {
   updatedAt?: Date | string
   fundEntries?: Prisma.FundEntryCreateNestedManyWithoutFundInput
   defaultForRecurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutFundInput
 }
 
 export type FundUncheckedCreateWithoutUserInput = {
@@ -598,6 +622,7 @@ export type FundUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutFundInput
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutFundInput
 }
 
 export type FundCreateOrConnectWithoutUserInput = {
@@ -656,6 +681,7 @@ export type FundCreateWithoutFundEntriesInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutFundsInput
   defaultForRecurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutFundInput
 }
 
 export type FundUncheckedCreateWithoutFundEntriesInput = {
@@ -671,6 +697,7 @@ export type FundUncheckedCreateWithoutFundEntriesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutDefaultFundInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutFundInput
 }
 
 export type FundCreateOrConnectWithoutFundEntriesInput = {
@@ -702,6 +729,7 @@ export type FundUpdateWithoutFundEntriesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutFundsNestedInput
   defaultForRecurringRules?: Prisma.RecurringRuleUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutFundNestedInput
 }
 
 export type FundUncheckedUpdateWithoutFundEntriesInput = {
@@ -717,6 +745,7 @@ export type FundUncheckedUpdateWithoutFundEntriesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutFundNestedInput
 }
 
 export type FundCreateWithoutDefaultForRecurringRulesInput = {
@@ -732,6 +761,7 @@ export type FundCreateWithoutDefaultForRecurringRulesInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutFundsInput
   fundEntries?: Prisma.FundEntryCreateNestedManyWithoutFundInput
+  creditCardOperations?: Prisma.CreditCardOperationCreateNestedManyWithoutFundInput
 }
 
 export type FundUncheckedCreateWithoutDefaultForRecurringRulesInput = {
@@ -747,6 +777,7 @@ export type FundUncheckedCreateWithoutDefaultForRecurringRulesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutFundInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedCreateNestedManyWithoutFundInput
 }
 
 export type FundCreateOrConnectWithoutDefaultForRecurringRulesInput = {
@@ -778,6 +809,7 @@ export type FundUpdateWithoutDefaultForRecurringRulesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutFundsNestedInput
   fundEntries?: Prisma.FundEntryUpdateManyWithoutFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutFundNestedInput
 }
 
 export type FundUncheckedUpdateWithoutDefaultForRecurringRulesInput = {
@@ -793,6 +825,87 @@ export type FundUncheckedUpdateWithoutDefaultForRecurringRulesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutFundNestedInput
+}
+
+export type FundCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  name: string
+  type: $Enums.FundType
+  currency?: $Enums.CurrencyCode
+  color?: string | null
+  icon?: string | null
+  allowNegativeBalance?: boolean
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutFundsInput
+  fundEntries?: Prisma.FundEntryCreateNestedManyWithoutFundInput
+  defaultForRecurringRules?: Prisma.RecurringRuleCreateNestedManyWithoutDefaultFundInput
+}
+
+export type FundUncheckedCreateWithoutCreditCardOperationsInput = {
+  id?: string
+  userId: string
+  name: string
+  type: $Enums.FundType
+  currency?: $Enums.CurrencyCode
+  color?: string | null
+  icon?: string | null
+  allowNegativeBalance?: boolean
+  isArchived?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  fundEntries?: Prisma.FundEntryUncheckedCreateNestedManyWithoutFundInput
+  defaultForRecurringRules?: Prisma.RecurringRuleUncheckedCreateNestedManyWithoutDefaultFundInput
+}
+
+export type FundCreateOrConnectWithoutCreditCardOperationsInput = {
+  where: Prisma.FundWhereUniqueInput
+  create: Prisma.XOR<Prisma.FundCreateWithoutCreditCardOperationsInput, Prisma.FundUncheckedCreateWithoutCreditCardOperationsInput>
+}
+
+export type FundUpsertWithoutCreditCardOperationsInput = {
+  update: Prisma.XOR<Prisma.FundUpdateWithoutCreditCardOperationsInput, Prisma.FundUncheckedUpdateWithoutCreditCardOperationsInput>
+  create: Prisma.XOR<Prisma.FundCreateWithoutCreditCardOperationsInput, Prisma.FundUncheckedCreateWithoutCreditCardOperationsInput>
+  where?: Prisma.FundWhereInput
+}
+
+export type FundUpdateToOneWithWhereWithoutCreditCardOperationsInput = {
+  where?: Prisma.FundWhereInput
+  data: Prisma.XOR<Prisma.FundUpdateWithoutCreditCardOperationsInput, Prisma.FundUncheckedUpdateWithoutCreditCardOperationsInput>
+}
+
+export type FundUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumFundTypeFieldUpdateOperationsInput | $Enums.FundType
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowNegativeBalance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutFundsNestedInput
+  fundEntries?: Prisma.FundEntryUpdateManyWithoutFundNestedInput
+  defaultForRecurringRules?: Prisma.RecurringRuleUpdateManyWithoutDefaultFundNestedInput
+}
+
+export type FundUncheckedUpdateWithoutCreditCardOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumFundTypeFieldUpdateOperationsInput | $Enums.FundType
+  currency?: Prisma.EnumCurrencyCodeFieldUpdateOperationsInput | $Enums.CurrencyCode
+  color?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowNegativeBalance?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isArchived?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutFundNestedInput
+  defaultForRecurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutDefaultFundNestedInput
 }
 
 export type FundCreateManyUserInput = {
@@ -821,6 +934,7 @@ export type FundUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fundEntries?: Prisma.FundEntryUpdateManyWithoutFundNestedInput
   defaultForRecurringRules?: Prisma.RecurringRuleUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUpdateManyWithoutFundNestedInput
 }
 
 export type FundUncheckedUpdateWithoutUserInput = {
@@ -836,6 +950,7 @@ export type FundUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fundEntries?: Prisma.FundEntryUncheckedUpdateManyWithoutFundNestedInput
   defaultForRecurringRules?: Prisma.RecurringRuleUncheckedUpdateManyWithoutDefaultFundNestedInput
+  creditCardOperations?: Prisma.CreditCardOperationUncheckedUpdateManyWithoutFundNestedInput
 }
 
 export type FundUncheckedUpdateManyWithoutUserInput = {
@@ -859,11 +974,13 @@ export type FundUncheckedUpdateManyWithoutUserInput = {
 export type FundCountOutputType = {
   fundEntries: number
   defaultForRecurringRules: number
+  creditCardOperations: number
 }
 
 export type FundCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   fundEntries?: boolean | FundCountOutputTypeCountFundEntriesArgs
   defaultForRecurringRules?: boolean | FundCountOutputTypeCountDefaultForRecurringRulesArgs
+  creditCardOperations?: boolean | FundCountOutputTypeCountCreditCardOperationsArgs
 }
 
 /**
@@ -890,6 +1007,13 @@ export type FundCountOutputTypeCountDefaultForRecurringRulesArgs<ExtArgs extends
   where?: Prisma.RecurringRuleWhereInput
 }
 
+/**
+ * FundCountOutputType without action
+ */
+export type FundCountOutputTypeCountCreditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CreditCardOperationWhereInput
+}
+
 
 export type FundSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -906,6 +1030,7 @@ export type FundSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   fundEntries?: boolean | Prisma.Fund$fundEntriesArgs<ExtArgs>
   defaultForRecurringRules?: boolean | Prisma.Fund$defaultForRecurringRulesArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.Fund$creditCardOperationsArgs<ExtArgs>
   _count?: boolean | Prisma.FundCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["fund"]>
 
@@ -958,6 +1083,7 @@ export type FundInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   fundEntries?: boolean | Prisma.Fund$fundEntriesArgs<ExtArgs>
   defaultForRecurringRules?: boolean | Prisma.Fund$defaultForRecurringRulesArgs<ExtArgs>
+  creditCardOperations?: boolean | Prisma.Fund$creditCardOperationsArgs<ExtArgs>
   _count?: boolean | Prisma.FundCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FundIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -973,6 +1099,7 @@ export type $FundPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     user: Prisma.$UserPayload<ExtArgs>
     fundEntries: Prisma.$FundEntryPayload<ExtArgs>[]
     defaultForRecurringRules: Prisma.$RecurringRulePayload<ExtArgs>[]
+    creditCardOperations: Prisma.$CreditCardOperationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1383,6 +1510,7 @@ export interface Prisma__FundClient<T, Null = never, ExtArgs extends runtime.Typ
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   fundEntries<T extends Prisma.Fund$fundEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Fund$fundEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FundEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   defaultForRecurringRules<T extends Prisma.Fund$defaultForRecurringRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Fund$defaultForRecurringRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecurringRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  creditCardOperations<T extends Prisma.Fund$creditCardOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Fund$creditCardOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CreditCardOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1869,6 +1997,30 @@ export type Fund$defaultForRecurringRulesArgs<ExtArgs extends runtime.Types.Exte
   take?: number
   skip?: number
   distinct?: Prisma.RecurringRuleScalarFieldEnum | Prisma.RecurringRuleScalarFieldEnum[]
+}
+
+/**
+ * Fund.creditCardOperations
+ */
+export type Fund$creditCardOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CreditCardOperation
+   */
+  select?: Prisma.CreditCardOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CreditCardOperation
+   */
+  omit?: Prisma.CreditCardOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CreditCardOperationInclude<ExtArgs> | null
+  where?: Prisma.CreditCardOperationWhereInput
+  orderBy?: Prisma.CreditCardOperationOrderByWithRelationInput | Prisma.CreditCardOperationOrderByWithRelationInput[]
+  cursor?: Prisma.CreditCardOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CreditCardOperationScalarFieldEnum | Prisma.CreditCardOperationScalarFieldEnum[]
 }
 
 /**

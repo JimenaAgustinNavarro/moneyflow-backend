@@ -9,8 +9,14 @@ import {
   GetCardByIdTcpPayload,
   GetCardResponse,
   InternalAuthContext,
+  ListCardInstallmentsResponse,
+  ListCardInstallmentsTcpPayload,
+  ListCardOperationsResponse,
+  ListCardOperationsTcpPayload,
   ListCardsResponse,
   ListCardsTcpPayload,
+  RecordCardPurchaseResponse,
+  RecordCardPurchaseTcpPayload,
   SignedTcpEnvelope,
   UpdateCardResponse,
   UpdateCardTcpPayload,
@@ -60,5 +66,29 @@ export class CardsController {
     @Payload() envelope: SignedTcpEnvelope<CardLifecycleTcpPayload>,
   ): Promise<ArchiveCardResponse> {
     return this.cardsService.archiveCard(context, envelope.payload);
+  }
+
+  @MessagePattern(CARDS_PATTERNS.RECORD_PURCHASE)
+  recordPurchase(
+    @CurrentInternalContext() context: InternalAuthContext,
+    @Payload() envelope: SignedTcpEnvelope<RecordCardPurchaseTcpPayload>,
+  ): Promise<RecordCardPurchaseResponse> {
+    return this.cardsService.recordPurchase(context, envelope.payload);
+  }
+
+  @MessagePattern(CARDS_PATTERNS.LIST_OPERATIONS)
+  listOperations(
+    @CurrentInternalContext() context: InternalAuthContext,
+    @Payload() envelope: SignedTcpEnvelope<ListCardOperationsTcpPayload>,
+  ): Promise<ListCardOperationsResponse> {
+    return this.cardsService.listOperations(context, envelope.payload);
+  }
+
+  @MessagePattern(CARDS_PATTERNS.LIST_INSTALLMENTS)
+  listInstallments(
+    @CurrentInternalContext() context: InternalAuthContext,
+    @Payload() envelope: SignedTcpEnvelope<ListCardInstallmentsTcpPayload>,
+  ): Promise<ListCardInstallmentsResponse> {
+    return this.cardsService.listInstallments(context, envelope.payload);
   }
 }

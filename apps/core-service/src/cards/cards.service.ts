@@ -2,20 +2,38 @@ import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
   ArchiveCardResponse,
+  buildCardInstallmentSchedule,
   CARD_VALIDATION,
   CardCurrencyTotalsView,
+  CardInstallmentStatusValue,
+  CardInstallmentView,
+  CardLifecycleTcpPayload,
+  CardOperationKindValue,
+  CardOperationStatusValue,
+  CardOperationView,
   CardView,
   CreateCardResponse,
   CreateCardTcpPayload,
   formatMoney,
   FundCurrencyCode,
-  GetCardResponse,
   GetCardByIdTcpPayload,
+  GetCardResponse,
+  getLimaToday,
   InternalAuthContext,
+  isValidGregorianDate,
+  ListCardInstallmentsResponse,
+  ListCardInstallmentsTcpPayload,
+  ListCardOperationsResponse,
+  ListCardOperationsTcpPayload,
   ListCardsResponse,
   ListCardsTcpPayload,
-  CardLifecycleTcpPayload,
   parseMoney,
+  RecordCardPurchaseResponse,
+  RecordCardPurchaseTcpPayload,
+  splitInstallmentAmounts,
+  TransactionDetailView,
+  TransactionStatusValue,
+  TransactionTypeValue,
   UpdateCardResponse,
   UpdateCardTcpPayload,
 } from '@app/shared';
@@ -25,8 +43,14 @@ import { PrismaService } from '../prisma/prisma.service';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const POSITIVE_CREDIT_LIMIT_REGEX = /^\d{1,12}(\.\d{1,2})?$/;
 const MAX_CREDIT_LIMIT = '999999999999.99';
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
 
 const VALID_CURRENCIES: readonly FundCurrencyCode[] = ['PEN', 'USD'];
+const VALID_OPERATION_KINDS: readonly CardOperationKindValue[] = ['PURCHASE', 'PAYMENT'];
+const VALID_OPERATION_STATUSES: readonly CardOperationStatusValue[] = ['POSTED', 'VOIDED'];
+const VALID_INSTALLMENT_STATUSES: readonly CardInstallmentStatusValue[] = ['SCHEDULED', 'VOIDED'];
 
 // Explicit ordering without ternary chains
 const CURRENCY_DISPLAY_ORDER: FundCurrencyCode[] = ['PEN', 'USD'];
@@ -49,6 +73,62 @@ interface CreditCardDbProjection {
   isArchived: boolean;
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface CardOperationDbProjection {
+  id: string;
+  creditCardId: string;
+  transactionId: string;
+  kind: CardOperationKindValue;
+  status: CardOperationStatusValue;
+  amount: { toString(): string };
+  currency: FundCurrencyCode;
+  occurredOn: Date;
+  description: string;
+  notes: string | null;
+  categoryId: string | null;
+  fundId: string | null;
+  installmentsCount: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface CardInstallmentDbProjection {
+  id: string;
+  operationId: string;
+  creditCardId: string;
+  installmentNumber: number;
+  totalInstallments: number;
+  amount: { toString(): string };
+  currency: FundCurrencyCode;
+  billingStart: Date;
+  billingEnd: Date;
+  paymentDueDate: Date;
+  status: CardInstallmentStatusValue;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface CardTransactionDbProjection {
+  id: string;
+  type: TransactionTypeValue;
+  status: TransactionStatusValue;
+  amount: { toString(): string };
+  currency: FundCurrencyCode;
+  occurredOn: Date;
+  recordedAt: Date;
+  description: string;
+  notes: string | null;
+  categoryId: string | null;
+  relatedTransactionId: string | null;
+  idempotencyKey: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  creditCardOperation?:
+    | (CardOperationDbProjection & {
+        installments: CardInstallmentDbProjection[];
+      })
+    | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -190,8 +270,113 @@ function normalizeOptionalLastFour(raw: unknown): string | null | undefined {
   return trimmed;
 }
 
+function normalizeRequiredDescription(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    throw buildBadRequestRpc('description must be a string');
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > CARD_VALIDATION.DESCRIPTION_MAX) {
+    throw buildBadRequestRpc(
+      `description must be between 1 and ${CARD_VALIDATION.DESCRIPTION_MAX} characters`,
+    );
+  }
+  return trimmed;
+}
+
+function normalizeOptionalNotes(raw: unknown): string | null {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (typeof raw !== 'string') {
+    throw buildBadRequestRpc('notes must be a string or null');
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  if (trimmed.length > CARD_VALIDATION.NOTES_MAX) {
+    throw buildBadRequestRpc(`notes cannot exceed ${CARD_VALIDATION.NOTES_MAX} characters`);
+  }
+  return trimmed;
+}
+
+function validateInstallmentsCount(raw: unknown): number {
+  if (
+    typeof raw !== 'number' ||
+    !Number.isInteger(raw) ||
+    raw < CARD_VALIDATION.INSTALLMENTS_MIN ||
+    raw > CARD_VALIDATION.INSTALLMENTS_MAX
+  ) {
+    throw buildBadRequestRpc(
+      `installments must be an integer between ${CARD_VALIDATION.INSTALLMENTS_MIN} and ${CARD_VALIDATION.INSTALLMENTS_MAX}`,
+    );
+  }
+  return raw;
+}
+
+function requireIdempotencyKey(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    throw buildBadRequestRpc('Idempotency-Key header is required');
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > CARD_VALIDATION.IDEMPOTENCY_KEY_MAX) {
+    throw buildBadRequestRpc(
+      `Idempotency-Key must be between 1 and ${CARD_VALIDATION.IDEMPOTENCY_KEY_MAX} characters`,
+    );
+  }
+  return trimmed;
+}
+
+function requireGregorianDate(raw: unknown, fieldName: string): string {
+  if (typeof raw !== 'string') {
+    throw buildBadRequestRpc(`${fieldName} must be a valid Gregorian date in YYYY-MM-DD format`);
+  }
+  const trimmed = raw.trim();
+  if (!isValidGregorianDate(trimmed)) {
+    throw buildBadRequestRpc(`${fieldName} must be a valid Gregorian date in YYYY-MM-DD format`);
+  }
+  return trimmed;
+}
+
+function toLimaCalendarDateUtc(dateStr: string): Date {
+  const [yearStr, monthStr, dayStr] = dateStr.split('-');
+  return new Date(Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr)));
+}
+
+function formatDbCalendarDate(date: Date): string {
+  const year = String(date.getUTCFullYear()).padStart(4, '0');
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function normalizePagination(pageRaw: unknown, limitRaw: unknown): { page: number; limit: number } {
+  let page = DEFAULT_PAGE;
+  if (pageRaw !== undefined) {
+    if (typeof pageRaw !== 'number' || !Number.isInteger(pageRaw) || pageRaw < 1) {
+      throw buildBadRequestRpc('page must be a positive integer');
+    }
+    page = pageRaw;
+  }
+
+  let limit = DEFAULT_LIMIT;
+  if (limitRaw !== undefined) {
+    if (
+      typeof limitRaw !== 'number' ||
+      !Number.isInteger(limitRaw) ||
+      limitRaw < 1 ||
+      limitRaw > MAX_LIMIT
+    ) {
+      throw buildBadRequestRpc(`limit must be an integer between 1 and ${MAX_LIMIT}`);
+    }
+    limit = limitRaw;
+  }
+
+  return { page, limit };
+}
+
 // ---------------------------------------------------------------------------
-// View mapper
+// View mappers
 // ---------------------------------------------------------------------------
 
 function toCardView(card: CreditCardDbProjection): CardView {
@@ -209,6 +394,67 @@ function toCardView(card: CreditCardDbProjection): CardView {
     isArchived: card.isArchived,
     createdAt: card.createdAt.toISOString(),
     updatedAt: card.updatedAt.toISOString(),
+  };
+}
+
+function toCardOperationView(op: CardOperationDbProjection): CardOperationView {
+  return {
+    id: op.id,
+    creditCardId: op.creditCardId,
+    transactionId: op.transactionId,
+    kind: op.kind,
+    status: op.status,
+    amount: formatCardMoney(op.amount),
+    currency: op.currency,
+    occurredOn: formatDbCalendarDate(op.occurredOn),
+    description: op.description,
+    notes: op.notes ?? null,
+    categoryId: op.categoryId ?? null,
+    fundId: op.fundId ?? null,
+    installmentsCount: op.installmentsCount ?? null,
+    createdAt: op.createdAt.toISOString(),
+    updatedAt: op.updatedAt.toISOString(),
+  };
+}
+
+function toCardInstallmentView(inst: CardInstallmentDbProjection): CardInstallmentView {
+  return {
+    id: inst.id,
+    operationId: inst.operationId,
+    creditCardId: inst.creditCardId,
+    installmentNumber: inst.installmentNumber,
+    totalInstallments: inst.totalInstallments,
+    amount: formatCardMoney(inst.amount),
+    currency: inst.currency,
+    billingStart: formatDbCalendarDate(inst.billingStart),
+    billingEnd: formatDbCalendarDate(inst.billingEnd),
+    paymentDueDate: formatDbCalendarDate(inst.paymentDueDate),
+    status: inst.status,
+    createdAt: inst.createdAt.toISOString(),
+    updatedAt: inst.updatedAt.toISOString(),
+  };
+}
+
+function toPurchaseTransactionDetailView(
+  txRecord: CardTransactionDbProjection,
+): TransactionDetailView {
+  return {
+    id: txRecord.id,
+    type: txRecord.type,
+    status: txRecord.status,
+    amount: formatCardMoney(txRecord.amount),
+    currency: txRecord.currency,
+    occurredOn: formatDbCalendarDate(txRecord.occurredOn),
+    recordedAt: txRecord.recordedAt.toISOString(),
+    description: txRecord.description,
+    notes: txRecord.notes ?? null,
+    categoryId: txRecord.categoryId ?? null,
+    relatedTransactionId: txRecord.relatedTransactionId ?? null,
+    idempotencyKey: txRecord.idempotencyKey ?? null,
+    createdAt: txRecord.createdAt.toISOString(),
+    updatedAt: txRecord.updatedAt.toISOString(),
+    entries: [],
+    splits: [],
   };
 }
 
@@ -506,5 +752,449 @@ export class CardsService {
 
       return { card: toCardView(archived) };
     });
+  }
+
+  private async findTransactionByIdempotencyKey(
+    db: PrismaService | Prisma.TransactionClient,
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<CardTransactionDbProjection | null> {
+    const found = await db.financialTransaction.findFirst({
+      where: { userId, idempotencyKey },
+      include: {
+        creditCardOperation: {
+          include: {
+            installments: {
+              orderBy: [{ installmentNumber: 'asc' }],
+            },
+          },
+        },
+      },
+    });
+    return found;
+  }
+
+  private async resolveIdempotentPurchaseResponse(
+    db: PrismaService | Prisma.TransactionClient,
+    userId: string,
+    existingTx: CardTransactionDbProjection,
+    expected: {
+      cardId: string;
+      amount: string;
+      categoryId: string;
+      installmentsCount: number;
+      occurredOn: string;
+      description: string;
+      notes: string | null;
+    },
+  ): Promise<RecordCardPurchaseResponse> {
+    if (existingTx.status === 'VOIDED') {
+      throw buildConflictRpc('Idempotency key already used by a voided transaction');
+    }
+
+    const op = existingTx.creditCardOperation;
+    if (
+      !op ||
+      op.kind !== 'PURCHASE' ||
+      op.creditCardId.toLowerCase() !== expected.cardId ||
+      formatCardMoney(existingTx.amount) !== expected.amount ||
+      (existingTx.categoryId?.toLowerCase() ?? null) !== expected.categoryId ||
+      op.installmentsCount !== expected.installmentsCount ||
+      formatDbCalendarDate(existingTx.occurredOn) !== expected.occurredOn ||
+      existingTx.description !== expected.description ||
+      (existingTx.notes ?? null) !== expected.notes
+    ) {
+      throw buildConflictRpc('Idempotency key already used with different request parameters');
+    }
+
+    const card = await db.creditCard.findFirst({
+      where: { id: expected.cardId, userId },
+    });
+
+    if (!card) {
+      throw buildNotFoundRpc('Credit card not found');
+    }
+
+    return {
+      operation: toCardOperationView(op),
+      installments: op.installments.map(toCardInstallmentView),
+      transaction: toPurchaseTransactionDetailView(existingTx),
+      card: toCardView(card),
+    };
+  }
+
+  async recordPurchase(
+    context: InternalAuthContext,
+    payload: RecordCardPurchaseTcpPayload,
+  ): Promise<RecordCardPurchaseResponse> {
+    const userId = requireAuthenticatedUserId(context);
+    const cardId = requireUuid(payload.cardId, 'cardId');
+    const categoryId = requireUuid(payload.categoryId, 'categoryId');
+    const amount = validatePositiveCreditLimit(payload.amount, 'amount');
+    const description = normalizeRequiredDescription(payload.description);
+    const notes = normalizeOptionalNotes(payload.notes);
+    const installmentsCount =
+      payload.installments !== undefined ? validateInstallmentsCount(payload.installments) : 1;
+    const idempotencyKey = requireIdempotencyKey(payload.idempotencyKey);
+    const occurredOn =
+      payload.occurredOn !== undefined
+        ? requireGregorianDate(payload.occurredOn, 'occurredOn')
+        : getLimaToday();
+    const occurredOnDateUtc = toLimaCalendarDateUtc(occurredOn);
+
+    // Validate minimum 0.01 per installment before touching DB
+    try {
+      splitInstallmentAmounts(amount, installmentsCount);
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : 'Amount must be at least 0.01 per installment';
+      throw buildBadRequestRpc(msg);
+    }
+
+    const expectedFingerprint = {
+      cardId,
+      amount,
+      categoryId,
+      installmentsCount,
+      occurredOn,
+      description,
+      notes,
+    };
+
+    // Pre-lock idempotency fast-path
+    const preLockExisting = await this.findTransactionByIdempotencyKey(
+      this.prisma,
+      userId,
+      idempotencyKey,
+    );
+    if (preLockExisting) {
+      return this.resolveIdempotentPurchaseResponse(
+        this.prisma,
+        userId,
+        preLockExisting,
+        expectedFingerprint,
+      );
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // DAG Level (4): credit_cards FOR UPDATE
+        const lockedCards = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM public.credit_cards
+          WHERE id = ${cardId}::uuid AND user_id = ${userId}::uuid
+          FOR UPDATE
+        `;
+
+        if (lockedCards.length === 0) {
+          throw buildNotFoundRpc('Credit card not found');
+        }
+
+        const card = await tx.creditCard.findFirst({
+          where: { id: cardId, userId },
+        });
+
+        if (!card) {
+          throw buildNotFoundRpc('Credit card not found');
+        }
+
+        // Post-lock idempotency re-check
+        const postLockExisting = await this.findTransactionByIdempotencyKey(
+          tx,
+          userId,
+          idempotencyKey,
+        );
+        if (postLockExisting) {
+          return this.resolveIdempotentPurchaseResponse(
+            tx,
+            userId,
+            postLockExisting,
+            expectedFingerprint,
+          );
+        }
+
+        if (card.isArchived) {
+          throw buildConflictRpc('Cannot record purchase on an archived credit card');
+        }
+
+        // Validate category (system or user's own, EXPENSE kind, not archived)
+        const category = await tx.category.findFirst({
+          where: {
+            id: categoryId,
+            OR: [{ isSystem: true, userId: null }, { userId }],
+          },
+          select: {
+            id: true,
+            kind: true,
+            isArchived: true,
+          },
+        });
+
+        if (!category) {
+          throw buildNotFoundRpc('Category not found');
+        }
+
+        if (category.kind !== 'EXPENSE') {
+          throw buildBadRequestRpc('Card purchase category must be of kind EXPENSE');
+        }
+
+        if (category.isArchived) {
+          throw buildConflictRpc('Cannot use an archived category');
+        }
+
+        // Enforce no over-limit (currentDebt + amount <= creditLimit)
+        const currentDebt = new Prisma.Decimal(card.currentDebt.toString());
+        const purchaseAmount = new Prisma.Decimal(amount);
+        const creditLimit = new Prisma.Decimal(card.creditLimit.toString());
+        const nextDebt = currentDebt
+          .plus(purchaseAmount)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+        if (nextDebt.greaterThan(creditLimit)) {
+          throw buildConflictRpc('Purchase amount exceeds available credit');
+        }
+
+        const schedule = buildCardInstallmentSchedule({
+          totalAmount: amount,
+          installmentsCount,
+          occurredOn,
+          billingCloseDay: card.billingCloseDay,
+          paymentDueDay: card.paymentDueDay,
+        });
+
+        // 1. Create financial_transaction (EXPENSE, POSTED, zero fund_entries)
+        const createdTx = await tx.financialTransaction.create({
+          data: {
+            userId,
+            type: 'EXPENSE',
+            status: 'POSTED',
+            amount,
+            currency: card.currency,
+            occurredOn: occurredOnDateUtc,
+            description,
+            notes,
+            categoryId: category.id,
+            idempotencyKey,
+          },
+        });
+
+        // 2. Create credit_card_operation (PURCHASE)
+        const createdOp = await tx.creditCardOperation.create({
+          data: {
+            userId,
+            creditCardId: card.id,
+            transactionId: createdTx.id,
+            kind: 'PURCHASE',
+            status: 'POSTED',
+            amount,
+            currency: card.currency,
+            occurredOn: occurredOnDateUtc,
+            description,
+            notes,
+            categoryId: category.id,
+            fundId: null,
+            installmentsCount,
+          },
+        });
+
+        // 3. Create scheduled installments
+        const createdInstallments: CardInstallmentDbProjection[] = [];
+        for (const item of schedule) {
+          const inst = await tx.creditCardInstallment.create({
+            data: {
+              userId,
+              operationId: createdOp.id,
+              creditCardId: card.id,
+              installmentNumber: item.installmentNumber,
+              totalInstallments: item.totalInstallments,
+              amount: item.amount,
+              currency: card.currency,
+              billingStart: toLimaCalendarDateUtc(item.billingStart),
+              billingEnd: toLimaCalendarDateUtc(item.billingEnd),
+              paymentDueDate: toLimaCalendarDateUtc(item.paymentDueDate),
+              status: 'SCHEDULED',
+            },
+          });
+          createdInstallments.push(inst);
+        }
+
+        // 4. Update credit_cards.current_debt
+        const updatedCard = await tx.creditCard.update({
+          where: { id: card.id },
+          data: { currentDebt: formatCardMoney(nextDebt) },
+        });
+
+        return {
+          operation: toCardOperationView(createdOp),
+          installments: createdInstallments.map(toCardInstallmentView),
+          transaction: toPurchaseTransactionDetailView(createdTx),
+          card: toCardView(updatedCard),
+        };
+      });
+    } catch (error) {
+      if (isPrismaUniqueViolation(error)) {
+        const winner = await this.findTransactionByIdempotencyKey(
+          this.prisma,
+          userId,
+          idempotencyKey,
+        );
+        if (winner) {
+          return this.resolveIdempotentPurchaseResponse(
+            this.prisma,
+            userId,
+            winner,
+            expectedFingerprint,
+          );
+        }
+      }
+      throw error;
+    }
+  }
+
+  async listOperations(
+    context: InternalAuthContext,
+    payload: ListCardOperationsTcpPayload,
+  ): Promise<ListCardOperationsResponse> {
+    const userId = requireAuthenticatedUserId(context);
+    const cardId = requireUuid(payload.cardId, 'cardId');
+    const { page, limit } = normalizePagination(payload.page, payload.limit);
+
+    if (payload.kind !== undefined && !VALID_OPERATION_KINDS.includes(payload.kind)) {
+      throw buildBadRequestRpc('kind must be PURCHASE or PAYMENT');
+    }
+
+    if (payload.status !== undefined && !VALID_OPERATION_STATUSES.includes(payload.status)) {
+      throw buildBadRequestRpc('status must be POSTED or VOIDED');
+    }
+
+    const fromDate =
+      payload.fromDate !== undefined
+        ? requireGregorianDate(payload.fromDate, 'fromDate')
+        : undefined;
+    const toDate =
+      payload.toDate !== undefined ? requireGregorianDate(payload.toDate, 'toDate') : undefined;
+
+    if (fromDate !== undefined && toDate !== undefined && fromDate > toDate) {
+      throw buildBadRequestRpc('fromDate must be less than or equal to toDate');
+    }
+
+    // Verify card ownership first (reading archived cards is allowed)
+    const card = await this.prisma.creditCard.findFirst({
+      where: { id: cardId, userId },
+      select: { id: true },
+    });
+
+    if (!card) {
+      throw buildNotFoundRpc('Credit card not found');
+    }
+
+    const where: Prisma.CreditCardOperationWhereInput = {
+      userId,
+      creditCardId: cardId,
+      ...(payload.kind !== undefined ? { kind: payload.kind } : {}),
+      ...(payload.status !== undefined ? { status: payload.status } : {}),
+      ...(fromDate !== undefined || toDate !== undefined
+        ? {
+            occurredOn: {
+              ...(fromDate !== undefined ? { gte: toLimaCalendarDateUtc(fromDate) } : {}),
+              ...(toDate !== undefined ? { lte: toLimaCalendarDateUtc(toDate) } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [total, rows] = await Promise.all([
+      this.prisma.creditCardOperation.count({ where }),
+      this.prisma.creditCardOperation.findMany({
+        where,
+        orderBy: [{ occurredOn: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+
+    return {
+      items: rows.map((r) => toCardOperationView(r as unknown as CardOperationDbProjection)),
+      page,
+      limit,
+      total,
+      totalPages,
+    };
+  }
+
+  async listInstallments(
+    context: InternalAuthContext,
+    payload: ListCardInstallmentsTcpPayload,
+  ): Promise<ListCardInstallmentsResponse> {
+    const userId = requireAuthenticatedUserId(context);
+    const cardId = requireUuid(payload.cardId, 'cardId');
+    const { page, limit } = normalizePagination(payload.page, payload.limit);
+
+    if (payload.status !== undefined && !VALID_INSTALLMENT_STATUSES.includes(payload.status)) {
+      throw buildBadRequestRpc('status must be SCHEDULED or VOIDED');
+    }
+
+    const fromDueDate =
+      payload.fromDueDate !== undefined
+        ? requireGregorianDate(payload.fromDueDate, 'fromDueDate')
+        : undefined;
+    const toDueDate =
+      payload.toDueDate !== undefined
+        ? requireGregorianDate(payload.toDueDate, 'toDueDate')
+        : undefined;
+
+    if (fromDueDate !== undefined && toDueDate !== undefined && fromDueDate > toDueDate) {
+      throw buildBadRequestRpc('fromDueDate must be less than or equal to toDueDate');
+    }
+
+    // Verify card ownership first (reading archived cards is allowed)
+    const card = await this.prisma.creditCard.findFirst({
+      where: { id: cardId, userId },
+      select: { id: true },
+    });
+
+    if (!card) {
+      throw buildNotFoundRpc('Credit card not found');
+    }
+
+    const where: Prisma.CreditCardInstallmentWhereInput = {
+      userId,
+      creditCardId: cardId,
+      ...(payload.status !== undefined ? { status: payload.status } : {}),
+      ...(fromDueDate !== undefined || toDueDate !== undefined
+        ? {
+            paymentDueDate: {
+              ...(fromDueDate !== undefined ? { gte: toLimaCalendarDateUtc(fromDueDate) } : {}),
+              ...(toDueDate !== undefined ? { lte: toLimaCalendarDateUtc(toDueDate) } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [total, rows] = await Promise.all([
+      this.prisma.creditCardInstallment.count({ where }),
+      this.prisma.creditCardInstallment.findMany({
+        where,
+        orderBy: [{ paymentDueDate: 'asc' }, { installmentNumber: 'asc' }, { id: 'asc' }],
+        skip,
+        take: limit,
+      }),
+    ]);
+
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+
+    return {
+      items: rows.map((r) => toCardInstallmentView(r as unknown as CardInstallmentDbProjection)),
+      page,
+      limit,
+      total,
+      totalPages,
+    };
   }
 }

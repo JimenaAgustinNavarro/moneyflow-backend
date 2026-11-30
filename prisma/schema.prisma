@@ -49,9 +49,11 @@ model User {
   financialTransactions FinancialTransaction[]
   fundEntries           FundEntry[]
   transactionSplits     TransactionSplit[]
-  recurringRules        RecurringRule[]
-  recurringOccurrences  RecurringOccurrence[]
-  creditCards           CreditCard[]
+  recurringRules         RecurringRule[]
+  recurringOccurrences   RecurringOccurrence[]
+  creditCards            CreditCard[]
+  creditCardOperations   CreditCardOperation[]
+  creditCardInstallments CreditCardInstallment[]
 
   @@map("users")
 }
@@ -149,6 +151,7 @@ enum TransactionType {
   ADJUSTMENT
   VOID
   REFUND
+  CARD_PAYMENT
 
   @@map("transaction_type")
 }
@@ -178,9 +181,10 @@ model Fund {
   createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user                     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user                     User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   fundEntries              FundEntry[]
   defaultForRecurringRules RecurringRule[]
+  creditCardOperations     CreditCardOperation[]
 
   @@unique([id, userId], map: "funds_id_user_id_key")
   @@unique([id, userId, currency], map: "funds_id_user_id_currency_key")
@@ -210,6 +214,7 @@ model Category {
   financialTransactions FinancialTransaction[]
   transactionSplits     TransactionSplit[]
   recurringRules        RecurringRule[]
+  creditCardOperations  CreditCardOperation[]
 
   @@index([userId, kind, isArchived], map: "categories_user_id_kind_is_archived_idx")
   @@map("categories")
@@ -249,6 +254,7 @@ model FinancialTransaction {
   transactionSplits          TransactionSplit[]
   paidRecurringOccurrence    RecurringOccurrence?   @relation("OccurrencePaidTransaction")
   voidedRecurringOccurrences RecurringOccurrence[]  @relation("OccurrenceLastVoidedTransaction")
+  creditCardOperation        CreditCardOperation?
 
   @@unique([id, userId], map: "financial_transactions_id_user_id_key")
   @@unique([id, userId, currency], map: "financial_transactions_id_user_id_currency_key")
@@ -421,10 +427,98 @@ model CreditCard {
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operations       CreditCardOperation[]
+  installments     CreditCardInstallment[]
 
   @@unique([id, userId], map: "credit_cards_id_user_id_key")
   @@unique([id, userId, currency], map: "credit_cards_id_user_id_currency_key")
   @@index([userId, isArchived, currency], map: "credit_cards_user_id_is_archived_currency_idx")
   @@map("credit_cards")
+}
+
+// ============================================================================
+// Operaciones y Cuotas de Tarjetas de Crédito (MF-026)
+// Fuente de verdad de CHECK constraints y FKs compuestas (user_id + currency):
+// db/migrations/0007_credit_card_operations.sql
+// ============================================================================
+
+enum CreditCardOperationKind {
+  PURCHASE
+  PAYMENT
+
+  @@map("credit_card_operation_kind")
+}
+
+enum CreditCardOperationStatus {
+  POSTED
+  VOIDED
+
+  @@map("credit_card_operation_status")
+}
+
+enum CreditCardInstallmentStatus {
+  SCHEDULED
+  VOIDED
+
+  @@map("credit_card_installment_status")
+}
+
+/// Operación transaccional sobre una tarjeta de crédito (PURCHASE o PAYMENT).
+model CreditCardOperation {
+  id                String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String                    @map("user_id") @db.Uuid
+  creditCardId      String                    @map("credit_card_id") @db.Uuid
+  transactionId     String                    @unique(map: "credit_card_operations_transaction_id_key") @map("transaction_id") @db.Uuid
+  kind              CreditCardOperationKind
+  status            CreditCardOperationStatus @default(POSTED)
+  amount            Decimal                   @db.Decimal(14, 2)
+  currency          CurrencyCode
+  occurredOn        DateTime                  @map("occurred_on") @db.Date
+  description       String                    @db.VarChar(200)
+  notes             String?                   @db.VarChar(500)
+  categoryId        String?                   @map("category_id") @db.Uuid
+  fundId            String?                   @map("fund_id") @db.Uuid
+  installmentsCount Int?                      @map("installments_count") @db.SmallInt
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  creditCard        CreditCard                @relation(fields: [creditCardId], references: [id], onDelete: Restrict)
+  transaction       FinancialTransaction      @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  category          Category?                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  fund              Fund?                     @relation(fields: [fundId], references: [id], onDelete: Restrict)
+  installments      CreditCardInstallment[]
+
+  @@unique([id, userId, creditCardId, currency], map: "credit_card_operations_id_user_card_currency_key")
+  @@index([userId, creditCardId, occurredOn(sort: Desc), createdAt(sort: Desc)], map: "credit_card_operations_user_card_occurred_idx")
+  @@index([userId, creditCardId, kind, status], map: "credit_card_operations_user_card_kind_status_idx")
+  @@map("credit_card_operations")
+}
+
+/// Cuota programada (sin TEA) derivada de una compra con tarjeta de crédito.
+model CreditCardInstallment {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String                      @map("user_id") @db.Uuid
+  operationId       String                      @map("operation_id") @db.Uuid
+  creditCardId      String                      @map("credit_card_id") @db.Uuid
+  installmentNumber Int                         @map("installment_number") @db.SmallInt
+  totalInstallments Int                         @map("total_installments") @db.SmallInt
+  amount            Decimal                     @db.Decimal(14, 2)
+  currency          CurrencyCode
+  billingStart      DateTime                    @map("billing_start") @db.Date
+  billingEnd        DateTime                    @map("billing_end") @db.Date
+  paymentDueDate    DateTime                    @map("payment_due_date") @db.Date
+  status            CreditCardInstallmentStatus @default(SCHEDULED)
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operation         CreditCardOperation         @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  creditCard        CreditCard                  @relation(fields: [creditCardId], references: [id], onDelete: Restrict)
+
+  @@unique([operationId, installmentNumber], map: "credit_card_installments_operation_number_key")
+  @@index([userId, creditCardId, paymentDueDate(sort: Asc), installmentNumber(sort: Asc)], map: "credit_card_installments_user_card_due_status_idx")
+  @@index([operationId], map: "credit_card_installments_operation_id_idx")
+  @@map("credit_card_installments")
 }

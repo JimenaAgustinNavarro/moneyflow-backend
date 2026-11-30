@@ -7,6 +7,7 @@ export * from './contracts/health.contract';
 export * from './contracts/ledger.contract';
 export * from './contracts/planning.contract';
 export * from './date/card-cycle.util';
+export * from './date/card-installments.util';
 export * from './date/lima-date.util';
 export * from './date/recurring-schedule.util';
 export * from './decimal/decimal.util';

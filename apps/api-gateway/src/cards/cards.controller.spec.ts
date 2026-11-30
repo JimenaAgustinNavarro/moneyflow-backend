@@ -19,6 +19,7 @@ import { CardsController } from './cards.controller';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const CARD_ID = '33333333-3333-4333-8333-333333333333';
+const CATEGORY_ID = '44444444-4444-4444-8444-444444444444';
 
 describe('CardsController (HTTP)', () => {
   let app: INestApplication;
@@ -267,6 +268,181 @@ describe('CardsController (HTTP)', () => {
           paymentDueDay: 25,
         })
         .expect(409);
+    });
+  });
+
+  describe('MF-026-01: purchases, operations and installments', () => {
+    it('rejects POST /cards/:id/purchases when Idempotency-Key header is missing or exceeds 128 chars (400)', async () => {
+      const validBody = {
+        amount: '100.00',
+        categoryId: CATEGORY_ID,
+        description: 'Supermercado',
+        installments: 3,
+      };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set(authHeaders)
+        .send(validBody)
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set({ ...authHeaders, 'Idempotency-Key': 'a'.repeat(129) })
+        .send(validBody)
+        .expect(400);
+
+      expect(coreTcpClientMock.send).not.toHaveBeenCalled();
+    });
+
+    it('rejects POST /cards/:id/purchases with invalid installments, date, numeric amount, or extra fields (400)', async () => {
+      const headers = { ...authHeaders, 'Idempotency-Key': 'idem-purchase-1' };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set(headers)
+        .send({
+          amount: '100.00',
+          categoryId: CATEGORY_ID,
+          description: 'Laptop',
+          installments: '3',
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set(headers)
+        .send({
+          amount: '100.00',
+          categoryId: CATEGORY_ID,
+          description: 'Laptop',
+          installments: 61,
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set(headers)
+        .send({
+          amount: '100.00',
+          categoryId: CATEGORY_ID,
+          description: 'Laptop',
+          occurredOn: '2026-02-31',
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set(headers)
+        .send({
+          amount: 100,
+          categoryId: CATEGORY_ID,
+          description: 'Laptop',
+          extraField: true,
+        })
+        .expect(400);
+    });
+
+    it('forwards valid POST /cards/:id/purchases with required Idempotency-Key and returns 201', async () => {
+      coreTcpClientMock.send.mockResolvedValueOnce({
+        operation: { id: 'op-1' },
+        installments: [],
+        transaction: { id: 'tx-1' },
+        card: { id: CARD_ID },
+      });
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/purchases`)
+        .set({ ...authHeaders, 'Idempotency-Key': '  idem-purchase-ok  ' })
+        .send({
+          amount: '100.00',
+          categoryId: CATEGORY_ID,
+          description: '  Compra cuotas  ',
+          installments: 3,
+          occurredOn: '2026-11-25',
+          notes: '  sin intereses  ',
+        })
+        .expect(201);
+
+      expect(coreTcpClientMock.send).toHaveBeenCalledWith(
+        CARDS_PATTERNS.RECORD_PURCHASE,
+        {
+          cardId: CARD_ID,
+          amount: '100.00',
+          categoryId: CATEGORY_ID,
+          description: 'Compra cuotas',
+          installments: 3,
+          occurredOn: '2026-11-25',
+          notes: 'sin intereses',
+          idempotencyKey: 'idem-purchase-ok',
+        },
+        { requestId: 'req-1', userId: USER_ID },
+      );
+    });
+
+    it('validates date ranges and forwards GET /cards/:id/operations and GET /cards/:id/installments', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/cards/${CARD_ID}/operations?fromDate=2026-12-01&toDate=2026-11-01`)
+        .set(authHeaders)
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .get(`/api/v1/cards/${CARD_ID}/installments?fromDueDate=2027-02-01&toDueDate=2027-01-01`)
+        .set(authHeaders)
+        .expect(400);
+
+      coreTcpClientMock.send.mockResolvedValueOnce({
+        items: [],
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      });
+      await request(app.getHttpServer())
+        .get(
+          `/api/v1/cards/${CARD_ID}/operations?kind=PURCHASE&status=POSTED&fromDate=2026-11-01&toDate=2026-11-30&page=1&limit=10`,
+        )
+        .set(authHeaders)
+        .expect(200);
+
+      expect(coreTcpClientMock.send).toHaveBeenCalledWith(
+        CARDS_PATTERNS.LIST_OPERATIONS,
+        {
+          cardId: CARD_ID,
+          kind: 'PURCHASE',
+          status: 'POSTED',
+          fromDate: '2026-11-01',
+          toDate: '2026-11-30',
+          page: 1,
+          limit: 10,
+        },
+        { requestId: 'req-1', userId: USER_ID },
+      );
+
+      coreTcpClientMock.send.mockResolvedValueOnce({
+        items: [],
+        page: 1,
+        limit: 20,
+        total: 0,
+        totalPages: 0,
+      });
+      await request(app.getHttpServer())
+        .get(
+          `/api/v1/cards/${CARD_ID}/installments?status=SCHEDULED&fromDueDate=2026-12-01&toDueDate=2027-03-31`,
+        )
+        .set(authHeaders)
+        .expect(200);
+
+      expect(coreTcpClientMock.send).toHaveBeenCalledWith(
+        CARDS_PATTERNS.LIST_INSTALLMENTS,
+        {
+          cardId: CARD_ID,
+          status: 'SCHEDULED',
+          fromDueDate: '2026-12-01',
+          toDueDate: '2027-03-31',
+        },
+        { requestId: 'req-1', userId: USER_ID },
+      );
     });
   });
 });

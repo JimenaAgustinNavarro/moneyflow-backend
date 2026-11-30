@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -14,14 +15,21 @@ import {
 } from '@nestjs/common';
 import {
   ArchiveCardResponse,
+  CARD_VALIDATION,
   CARDS_PATTERNS,
   CardLifecycleTcpPayload,
   CreateCardResponse,
   CreateCardTcpPayload,
   GetCardByIdTcpPayload,
   GetCardResponse,
+  ListCardInstallmentsResponse,
+  ListCardInstallmentsTcpPayload,
+  ListCardOperationsResponse,
+  ListCardOperationsTcpPayload,
   ListCardsResponse,
   ListCardsTcpPayload,
+  RecordCardPurchaseResponse,
+  RecordCardPurchaseTcpPayload,
   UpdateCardResponse,
   UpdateCardTcpPayload,
 } from '@app/shared';
@@ -30,9 +38,35 @@ import { AuthenticatedGatewayUser } from '../auth/auth-jwt.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CoreTcpClientService } from '../core-client/core-tcp-client.service';
+import {
+  CreateCardPurchaseDto,
+  ListCardInstallmentsQueryDto,
+  ListCardOperationsQueryDto,
+} from './dto/card-operations.dto';
 import { CreateCardDto } from './dto/create-card.dto';
 import { ListCardsQueryDto } from './dto/list-cards-query.dto';
 import { UpdateCardDto } from './dto/update-card.dto';
+
+function extractRequiredIdempotencyKey(request: Request): string {
+  const rawHeader = request.headers['idempotency-key'];
+
+  if (rawHeader === undefined) {
+    throw new BadRequestException('Idempotency-Key header is required');
+  }
+
+  if (Array.isArray(rawHeader)) {
+    throw new BadRequestException('Invalid Idempotency-Key header');
+  }
+
+  const trimmed = rawHeader.trim();
+  if (trimmed.length === 0 || trimmed.length > CARD_VALIDATION.IDEMPOTENCY_KEY_MAX) {
+    throw new BadRequestException(
+      `Idempotency-Key must be between 1 and ${CARD_VALIDATION.IDEMPOTENCY_KEY_MAX} characters`,
+    );
+  }
+
+  return trimmed;
+}
 
 @Controller('cards')
 @UseGuards(JwtAuthGuard)
@@ -142,6 +176,88 @@ export class CardsController {
 
     return this.coreTcpClient.send<ArchiveCardResponse, CardLifecycleTcpPayload>(
       CARDS_PATTERNS.ARCHIVE,
+      payload,
+      { requestId: context.requestId, userId: currentUser.userId },
+    );
+  }
+
+  @Post(':id/purchases')
+  @HttpCode(HttpStatus.CREATED)
+  recordPurchase(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreateCardPurchaseDto,
+    @CurrentUser() currentUser: AuthenticatedGatewayUser,
+    @Req() request: Request,
+  ): Promise<RecordCardPurchaseResponse> {
+    const idempotencyKey = extractRequiredIdempotencyKey(request);
+    const context = this.coreTcpClient.buildRequestContext(request, currentUser.userId);
+
+    const payload: RecordCardPurchaseTcpPayload = {
+      cardId: id,
+      amount: dto.amount,
+      categoryId: dto.categoryId,
+      description: dto.description,
+      ...(dto.installments !== undefined ? { installments: dto.installments } : {}),
+      ...(dto.occurredOn !== undefined ? { occurredOn: dto.occurredOn } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+      idempotencyKey,
+    };
+
+    return this.coreTcpClient.send<RecordCardPurchaseResponse, RecordCardPurchaseTcpPayload>(
+      CARDS_PATTERNS.RECORD_PURCHASE,
+      payload,
+      { requestId: context.requestId, userId: currentUser.userId },
+    );
+  }
+
+  @Get(':id/operations')
+  @HttpCode(HttpStatus.OK)
+  listOperations(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: ListCardOperationsQueryDto,
+    @CurrentUser() currentUser: AuthenticatedGatewayUser,
+    @Req() request: Request,
+  ): Promise<ListCardOperationsResponse> {
+    const context = this.coreTcpClient.buildRequestContext(request, currentUser.userId);
+
+    const payload: ListCardOperationsTcpPayload = {
+      cardId: id,
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
+      ...(query.kind !== undefined ? { kind: query.kind } : {}),
+      ...(query.status !== undefined ? { status: query.status } : {}),
+      ...(query.fromDate !== undefined ? { fromDate: query.fromDate } : {}),
+      ...(query.toDate !== undefined ? { toDate: query.toDate } : {}),
+    };
+
+    return this.coreTcpClient.send<ListCardOperationsResponse, ListCardOperationsTcpPayload>(
+      CARDS_PATTERNS.LIST_OPERATIONS,
+      payload,
+      { requestId: context.requestId, userId: currentUser.userId },
+    );
+  }
+
+  @Get(':id/installments')
+  @HttpCode(HttpStatus.OK)
+  listInstallments(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: ListCardInstallmentsQueryDto,
+    @CurrentUser() currentUser: AuthenticatedGatewayUser,
+    @Req() request: Request,
+  ): Promise<ListCardInstallmentsResponse> {
+    const context = this.coreTcpClient.buildRequestContext(request, currentUser.userId);
+
+    const payload: ListCardInstallmentsTcpPayload = {
+      cardId: id,
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
+      ...(query.status !== undefined ? { status: query.status } : {}),
+      ...(query.fromDueDate !== undefined ? { fromDueDate: query.fromDueDate } : {}),
+      ...(query.toDueDate !== undefined ? { toDueDate: query.toDueDate } : {}),
+    };
+
+    return this.coreTcpClient.send<ListCardInstallmentsResponse, ListCardInstallmentsTcpPayload>(
+      CARDS_PATTERNS.LIST_INSTALLMENTS,
       payload,
       { requestId: context.requestId, userId: currentUser.userId },
     );

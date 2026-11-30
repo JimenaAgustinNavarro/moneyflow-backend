@@ -35,6 +35,7 @@ import {
   RuleLifecycleTcpPayload,
   subMoney,
   TransactionDetailView,
+  TransactionTypeValue,
   UpdateRecurringRuleResponse,
   UpdateRecurringRuleTcpPayload,
 } from '@app/shared';
@@ -128,7 +129,7 @@ interface FundEntryDbProjection {
 
 interface TransactionDbProjection {
   id: string;
-  type: 'INCOME' | 'EXPENSE' | 'TRANSFER' | 'ADJUSTMENT' | 'VOID' | 'REFUND';
+  type: TransactionTypeValue;
   status: 'POSTED' | 'VOIDED';
   amount: DecimalLike;
   currency: FundCurrencyCode;

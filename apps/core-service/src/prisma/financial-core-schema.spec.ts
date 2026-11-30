@@ -19,6 +19,7 @@ describe('Financial Core Prisma 7 Schema Contract (MF-011)', () => {
       'ADJUSTMENT',
       'VOID',
       'REFUND',
+      'CARD_PAYMENT',
     ]);
     expect(Object.values(TransactionStatus)).toEqual(['POSTED', 'VOIDED']);
   });
