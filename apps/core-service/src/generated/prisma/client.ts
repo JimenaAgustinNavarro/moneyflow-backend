@@ -141,3 +141,8 @@ export type CreditCardOperation = Prisma.CreditCardOperationModel
  * Cuota programada (sin TEA) derivada de una compra con tarjeta de crédito.
  */
 export type CreditCardInstallment = Prisma.CreditCardInstallmentModel
+/**
+ * Model MonthlyBudget
+ * Presupuesto mensual por usuario, categoría de egreso, moneda y mes calendario YYYY-MM.
+ */
+export type MonthlyBudget = Prisma.MonthlyBudgetModel

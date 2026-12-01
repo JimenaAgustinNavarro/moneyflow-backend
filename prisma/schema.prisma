@@ -54,6 +54,7 @@ model User {
   creditCards            CreditCard[]
   creditCardOperations   CreditCardOperation[]
   creditCardInstallments CreditCardInstallment[]
+  monthlyBudgets         MonthlyBudget[]
 
   @@map("users")
 }
@@ -215,6 +216,7 @@ model Category {
   transactionSplits     TransactionSplit[]
   recurringRules        RecurringRule[]
   creditCardOperations  CreditCardOperation[]
+  monthlyBudgets        MonthlyBudget[]
 
   @@index([userId, kind, isArchived], map: "categories_user_id_kind_is_archived_idx")
   @@map("categories")
@@ -521,4 +523,30 @@ model CreditCardInstallment {
   @@index([userId, creditCardId, paymentDueDate(sort: Asc), installmentNumber(sort: Asc)], map: "credit_card_installments_user_card_due_status_idx")
   @@index([operationId], map: "credit_card_installments_operation_id_idx")
   @@map("credit_card_installments")
+}
+
+// ============================================================================
+// Presupuestos Mensuales (MF-028)
+// Fuente de verdad de CHECK constraints y trigger updated_at:
+// db/migrations/0008_monthly_budgets.sql
+// ============================================================================
+
+/// Presupuesto mensual por usuario, categoría de egreso, moneda y mes calendario YYYY-MM.
+model MonthlyBudget {
+  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                String       @map("user_id") @db.Uuid
+  categoryId            String       @map("category_id") @db.Uuid
+  currency              CurrencyCode
+  yearMonth             String       @map("year_month") @db.VarChar(7)
+  amount                Decimal      @db.Decimal(14, 2)
+  alertThresholdPercent Int          @default(80) @map("alert_threshold_percent") @db.SmallInt
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category              Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, categoryId, currency, yearMonth], map: "monthly_budgets_user_category_currency_month_key")
+  @@index([userId, yearMonth, currency], map: "idx_monthly_budgets_user_month_currency")
+  @@map("monthly_budgets")
 }

@@ -410,7 +410,8 @@ export const ModelName = {
   RecurringOccurrence: 'RecurringOccurrence',
   CreditCard: 'CreditCard',
   CreditCardOperation: 'CreditCardOperation',
-  CreditCardInstallment: 'CreditCardInstallment'
+  CreditCardInstallment: 'CreditCardInstallment',
+  MonthlyBudget: 'MonthlyBudget'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -426,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "authToken" | "authAuditLog" | "fund" | "category" | "financialTransaction" | "fundEntry" | "transactionSplit" | "recurringRule" | "recurringOccurrence" | "creditCard" | "creditCardOperation" | "creditCardInstallment"
+    modelProps: "user" | "userSession" | "authToken" | "authAuditLog" | "fund" | "category" | "financialTransaction" | "fundEntry" | "transactionSplit" | "recurringRule" | "recurringOccurrence" | "creditCard" | "creditCardOperation" | "creditCardInstallment" | "monthlyBudget"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1466,6 +1467,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    MonthlyBudget: {
+      payload: Prisma.$MonthlyBudgetPayload<ExtArgs>
+      fields: Prisma.MonthlyBudgetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MonthlyBudgetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MonthlyBudgetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        findFirst: {
+          args: Prisma.MonthlyBudgetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MonthlyBudgetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        findMany: {
+          args: Prisma.MonthlyBudgetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>[]
+        }
+        create: {
+          args: Prisma.MonthlyBudgetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        createMany: {
+          args: Prisma.MonthlyBudgetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MonthlyBudgetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>[]
+        }
+        delete: {
+          args: Prisma.MonthlyBudgetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        update: {
+          args: Prisma.MonthlyBudgetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        deleteMany: {
+          args: Prisma.MonthlyBudgetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MonthlyBudgetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MonthlyBudgetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>[]
+        }
+        upsert: {
+          args: Prisma.MonthlyBudgetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MonthlyBudgetPayload>
+        }
+        aggregate: {
+          args: Prisma.MonthlyBudgetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMonthlyBudget>
+        }
+        groupBy: {
+          args: Prisma.MonthlyBudgetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MonthlyBudgetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MonthlyBudgetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MonthlyBudgetCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1749,6 +1824,21 @@ export const CreditCardInstallmentScalarFieldEnum = {
 } as const
 
 export type CreditCardInstallmentScalarFieldEnum = (typeof CreditCardInstallmentScalarFieldEnum)[keyof typeof CreditCardInstallmentScalarFieldEnum]
+
+
+export const MonthlyBudgetScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  categoryId: 'categoryId',
+  currency: 'currency',
+  yearMonth: 'yearMonth',
+  amount: 'amount',
+  alertThresholdPercent: 'alertThresholdPercent',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MonthlyBudgetScalarFieldEnum = (typeof MonthlyBudgetScalarFieldEnum)[keyof typeof MonthlyBudgetScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2221,6 +2311,7 @@ export type GlobalOmitConfig = {
   creditCard?: Prisma.CreditCardOmit
   creditCardOperation?: Prisma.CreditCardOperationOmit
   creditCardInstallment?: Prisma.CreditCardInstallmentOmit
+  monthlyBudget?: Prisma.MonthlyBudgetOmit
 }
 
 /* Types for Logging */

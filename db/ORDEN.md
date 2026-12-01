@@ -23,6 +23,7 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
 | `0005` | `0005_recurring_obligations.sql` | `MF-023` | `2026-11-27` | `0003` | `C58114AC9810764F261DF1DEFB6A289D697DAD8332430027C4A3955DEABC1B21` | Aplicada |
 | `0006` | `0006_credit_cards.sql` | `MF-025` | `2026-11-28` | `0003` | `79581864ADE34398EC2ACD905F5E5387FA2720037471649A50EB5BB40C3BA1D5` | Aplicada |
 | `0007` | `0007_credit_card_operations.sql` | `MF-026-01` | `2026-11-30` | `0003`, `0006` | `0BBBEBFF3D3956732AB7A8FF3A8587A558EC1986057015A7A13E93365094E75F` | Aplicada |
+| `0008` | `0008_monthly_budgets.sql` | `MF-028-01` | `2026-12-01` | `0003` | `B2ED6C1FF71F76B311D1501299CE712C51530BE0D34B62794E17265957399C74` | Aplicada |
 
 ---
 
@@ -171,5 +172,22 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
   DROP TYPE IF EXISTS public.credit_card_installment_status;
   DROP TYPE IF EXISTS public.credit_card_operation_status;
   DROP TYPE IF EXISTS public.credit_card_operation_kind;
+  ```
+
+### `0008_monthly_budgets.sql`
+- **Motivo:** Crear la tabla `public.monthly_budgets` con FK simple hacia `public.categories(id)` (para soportar categorías globales de sistema con `user_id IS NULL`), formato `year_month` (`^[0-9]{4}-(0[1-9]|1[0-2])$`), precisión `DECIMAL(14,2)` con `CHECK (amount > 0)`, `alert_threshold_percent` (`1..100`, default `80`), clave única `(user_id, category_id, currency, year_month)`, índice compuesto `(user_id, year_month, currency)` y trigger `updated_at`.
+- **Dependencias:** `0003_financial_core.sql` aplicada (`public.users`, `public.categories`, `currency_code` y `set_updated_at_timestamp()`).
+- **Comando de ejecución:**
+  ```powershell
+  Get-Content -LiteralPath db/migrations/0008_monthly_budgets.sql -Raw | docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -v ON_ERROR_STOP=1
+  ```
+- **Validación:**
+  ```powershell
+  docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -c "\d public.monthly_budgets"
+  ```
+- **Rollback:**
+  ```sql
+  DROP TRIGGER IF EXISTS trg_monthly_budgets_set_updated_at ON public.monthly_budgets;
+  DROP TABLE IF EXISTS public.monthly_budgets;
   ```
 
