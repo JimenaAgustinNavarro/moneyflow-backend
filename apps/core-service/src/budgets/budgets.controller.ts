@@ -2,6 +2,8 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   BUDGETS_PATTERNS,
+  CopyBudgetsFromPreviousTcpPayload,
+  CopyBudgetsResponse,
   CreateBudgetResponse,
   CreateBudgetTcpPayload,
   DeleteBudgetResponse,
@@ -50,5 +52,13 @@ export class BudgetsController {
     @Payload() envelope: SignedTcpEnvelope<DeleteBudgetTcpPayload>,
   ): Promise<DeleteBudgetResponse> {
     return this.budgetsService.deleteBudget(context, envelope.payload);
+  }
+
+  @MessagePattern(BUDGETS_PATTERNS.COPY_FROM_PREVIOUS)
+  copyBudgetsFromPrevious(
+    @CurrentInternalContext() context: InternalAuthContext,
+    @Payload() envelope: SignedTcpEnvelope<CopyBudgetsFromPreviousTcpPayload>,
+  ): Promise<CopyBudgetsResponse> {
+    return this.budgetsService.copyBudgetsFromPrevious(context, envelope.payload);
   }
 }

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { BudgetsModule } from './budgets/budgets.module';
 import { CardsModule } from './cards/cards.module';
 import { CategoriesModule } from './categories/categories.module';
 import { OriginCsrfGuard } from './common/guards/origin-csrf.guard';
@@ -24,6 +25,7 @@ import { PlanningModule } from './planning/planning.module';
     ]),
     HealthModule,
     AuthModule,
+    BudgetsModule,
     CardsModule,
     CategoriesModule,
     FundsModule,

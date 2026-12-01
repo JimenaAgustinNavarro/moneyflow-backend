@@ -5,21 +5,27 @@ import {
   BudgetView,
   computeBudgetMetrics,
   computeBudgetTotalsByCurrency,
+  CopyBudgetsFromPreviousTcpPayload,
+  CopyBudgetsResponse,
   CreateBudgetResponse,
   CreateBudgetTcpPayload,
   DeleteBudgetResponse,
   DeleteBudgetTcpPayload,
   formatMoney,
   FundCurrencyCode,
+  getGregorianMonthDateBounds,
+  getPreviousYearMonth,
   InternalAuthContext,
   isValidYearMonth,
   ListBudgetsResponse,
   ListBudgetsTcpPayload,
   parseMoney,
   resolveBudgetYearMonth,
+  toLimaCalendarDateUtc,
   UpdateBudgetResponse,
   UpdateBudgetTcpPayload,
 } from '@app/shared';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +56,31 @@ interface MonthlyBudgetDbProjection {
   createdAt: Date;
   updatedAt: Date;
   category: BudgetCategoryProjection;
+}
+
+interface SourceMonthlyBudgetDbProjection extends Omit<MonthlyBudgetDbProjection, 'category'> {
+  category: BudgetCategoryProjection & {
+    kind: 'INCOME' | 'EXPENSE';
+  };
+}
+
+function sortBudgetViews(budgets: BudgetView[]): BudgetView[] {
+  return [...budgets].sort((left, right) => {
+    const currencyCmp = CURRENCY_ORDER[left.currency] - CURRENCY_ORDER[right.currency];
+    if (currencyCmp !== 0) {
+      return currencyCmp;
+    }
+    return left.categoryName.localeCompare(right.categoryName);
+  });
+}
+
+function addDecimalToMap(
+  totals: Map<string, Prisma.Decimal>,
+  key: string,
+  delta: Prisma.Decimal,
+): void {
+  const current = totals.get(key) ?? new Prisma.Decimal(0);
+  totals.set(key, current.plus(delta));
 }
 
 function buildBadRequestRpc(message: string): RpcException {
@@ -162,6 +193,99 @@ export class BudgetsService {
     };
   }
 
+  private async computeSpentByKey(
+    userId: string,
+    yearMonth: string,
+    targets: ReadonlyArray<{ categoryId: string; currency: FundCurrencyCode }>,
+  ): Promise<Map<string, string>> {
+    if (targets.length === 0) {
+      return new Map();
+    }
+
+    const categoryIds = Array.from(new Set(targets.map((target) => target.categoryId)));
+    const currencies = Array.from(new Set(targets.map((target) => target.currency)));
+    const { fromDate, toDate } = getGregorianMonthDateBounds(yearMonth);
+    const fromDateUtc = toLimaCalendarDateUtc(fromDate);
+    const toDateUtc = toLimaCalendarDateUtc(toDate);
+
+    const [simpleExpenseGroups, splitRows, refundGroups] = await Promise.all([
+      this.prisma.financialTransaction.groupBy({
+        by: ['categoryId', 'currency'],
+        where: {
+          userId,
+          type: 'EXPENSE',
+          status: 'POSTED',
+          categoryId: { in: categoryIds },
+          currency: { in: currencies },
+          occurredOn: { gte: fromDateUtc, lte: toDateUtc },
+          transactionSplits: { none: {} },
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.transactionSplit.findMany({
+        where: {
+          userId,
+          categoryId: { in: categoryIds },
+          transaction: {
+            userId,
+            type: 'EXPENSE',
+            status: 'POSTED',
+            currency: { in: currencies },
+            occurredOn: { gte: fromDateUtc, lte: toDateUtc },
+          },
+        },
+        select: {
+          categoryId: true,
+          amount: true,
+          transaction: {
+            select: {
+              currency: true,
+            },
+          },
+        },
+      }),
+      this.prisma.financialTransaction.groupBy({
+        by: ['categoryId', 'currency'],
+        where: {
+          userId,
+          type: 'REFUND',
+          status: 'POSTED',
+          categoryId: { in: categoryIds },
+          currency: { in: currencies },
+          occurredOn: { gte: fromDateUtc, lte: toDateUtc },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    const totals = new Map<string, Prisma.Decimal>();
+
+    for (const entry of simpleExpenseGroups) {
+      if (entry.categoryId && entry._sum.amount) {
+        const key = `${entry.categoryId}:${entry.currency}`;
+        addDecimalToMap(totals, key, new Prisma.Decimal(entry._sum.amount.toString()));
+      }
+    }
+
+    for (const split of splitRows) {
+      const key = `${split.categoryId}:${split.transaction.currency}`;
+      addDecimalToMap(totals, key, new Prisma.Decimal(split.amount.toString()));
+    }
+
+    for (const entry of refundGroups) {
+      if (entry.categoryId && entry._sum.amount) {
+        const key = `${entry.categoryId}:${entry.currency}`;
+        addDecimalToMap(totals, key, new Prisma.Decimal(entry._sum.amount.toString()).negated());
+      }
+    }
+
+    const result = new Map<string, string>();
+    for (const [key, value] of totals.entries()) {
+      result.set(key, value.toFixed(2, Prisma.Decimal.ROUND_HALF_UP));
+    }
+    return result;
+  }
+
   async listBudgets(
     context: InternalAuthContext,
     payload: ListBudgetsTcpPayload,
@@ -197,15 +321,12 @@ export class BudgetsService {
       },
     })) as unknown as MonthlyBudgetDbProjection[];
 
-    const budgets = rows
-      .map((row) => this.buildBudgetView(row, '0.00'))
-      .sort((left, right) => {
-        const currencyCmp = CURRENCY_ORDER[left.currency] - CURRENCY_ORDER[right.currency];
-        if (currencyCmp !== 0) {
-          return currencyCmp;
-        }
-        return left.categoryName.localeCompare(right.categoryName);
-      });
+    const spentByKey = await this.computeSpentByKey(userId, yearMonth, rows);
+    const budgets = sortBudgetViews(
+      rows.map((row) =>
+        this.buildBudgetView(row, spentByKey.get(`${row.categoryId}:${row.currency}`) ?? '0.00'),
+      ),
+    );
 
     return {
       yearMonth,
@@ -274,8 +395,12 @@ export class BudgetsService {
         },
       })) as unknown as MonthlyBudgetDbProjection;
 
+      const spentByKey = await this.computeSpentByKey(userId, yearMonth, [created]);
       return {
-        budget: this.buildBudgetView(created, '0.00'),
+        budget: this.buildBudgetView(
+          created,
+          spentByKey.get(`${created.categoryId}:${created.currency}`) ?? '0.00',
+        ),
       };
     } catch (error) {
       if (isPrismaUniqueViolation(error)) {
@@ -333,8 +458,119 @@ export class BudgetsService {
       },
     })) as unknown as MonthlyBudgetDbProjection;
 
+    const spentByKey = await this.computeSpentByKey(userId, updated.yearMonth, [updated]);
     return {
-      budget: this.buildBudgetView(updated, '0.00'),
+      budget: this.buildBudgetView(
+        updated,
+        spentByKey.get(`${updated.categoryId}:${updated.currency}`) ?? '0.00',
+      ),
+    };
+  }
+
+  async copyBudgetsFromPrevious(
+    context: InternalAuthContext,
+    payload: CopyBudgetsFromPreviousTcpPayload,
+  ): Promise<CopyBudgetsResponse> {
+    const userId = requireAuthenticatedUserId(context);
+
+    let targetYearMonth: string;
+    try {
+      targetYearMonth = resolveBudgetYearMonth(payload.targetYearMonth);
+    } catch {
+      throw buildBadRequestRpc('targetYearMonth must be in YYYY-MM format');
+    }
+
+    const sourceYearMonth = getPreviousYearMonth(targetYearMonth);
+
+    const { createdRows, skippedExistingCount, skippedInactiveCategoryCount } =
+      await this.prisma.$transaction(async (tx) => {
+        const sourceBudgets = (await tx.monthlyBudget.findMany({
+          where: {
+            userId,
+            yearMonth: sourceYearMonth,
+          },
+          include: {
+            category: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+                icon: true,
+                kind: true,
+                isArchived: true,
+              },
+            },
+          },
+        })) as unknown as SourceMonthlyBudgetDbProjection[];
+
+        const eligibleSourceBudgets = sourceBudgets.filter(
+          (item) => item.category.kind === 'EXPENSE' && !item.category.isArchived,
+        );
+        const inactiveCount = sourceBudgets.length - eligibleSourceBudgets.length;
+
+        if (eligibleSourceBudgets.length === 0) {
+          return {
+            createdRows: [] as MonthlyBudgetDbProjection[],
+            skippedExistingCount: 0,
+            skippedInactiveCategoryCount: inactiveCount,
+          };
+        }
+
+        const insertedRows = (await tx.monthlyBudget.createManyAndReturn({
+          data: eligibleSourceBudgets.map((item) => ({
+            userId,
+            categoryId: item.categoryId,
+            currency: item.currency,
+            yearMonth: targetYearMonth,
+            amount: item.amount.toString(),
+            alertThresholdPercent: item.alertThresholdPercent,
+          })),
+          skipDuplicates: true,
+          include: {
+            category: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+                icon: true,
+                isArchived: true,
+              },
+            },
+          },
+        })) as unknown as MonthlyBudgetDbProjection[];
+
+        return {
+          createdRows: insertedRows,
+          skippedExistingCount: eligibleSourceBudgets.length - insertedRows.length,
+          skippedInactiveCategoryCount: inactiveCount,
+        };
+      });
+
+    if (createdRows.length === 0) {
+      return {
+        sourceYearMonth,
+        targetYearMonth,
+        createdCount: 0,
+        skippedExistingCount,
+        skippedInactiveCategoryCount,
+        createdBudgets: [],
+      };
+    }
+
+    const spentByKey = await this.computeSpentByKey(userId, targetYearMonth, createdRows);
+    const createdBudgets = sortBudgetViews(
+      createdRows.map((row) =>
+        this.buildBudgetView(row, spentByKey.get(`${row.categoryId}:${row.currency}`) ?? '0.00'),
+      ),
+    );
+
+    return {
+      sourceYearMonth,
+      targetYearMonth,
+      createdCount: createdBudgets.length,
+      skippedExistingCount,
+      skippedInactiveCategoryCount,
+      createdBudgets,
     };
   }
 
