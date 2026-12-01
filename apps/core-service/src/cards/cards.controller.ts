@@ -15,6 +15,8 @@ import {
   ListCardOperationsTcpPayload,
   ListCardsResponse,
   ListCardsTcpPayload,
+  RecordCardPaymentResponse,
+  RecordCardPaymentTcpPayload,
   RecordCardPurchaseResponse,
   RecordCardPurchaseTcpPayload,
   SignedTcpEnvelope,
@@ -74,6 +76,14 @@ export class CardsController {
     @Payload() envelope: SignedTcpEnvelope<RecordCardPurchaseTcpPayload>,
   ): Promise<RecordCardPurchaseResponse> {
     return this.cardsService.recordPurchase(context, envelope.payload);
+  }
+
+  @MessagePattern(CARDS_PATTERNS.RECORD_PAYMENT)
+  recordPayment(
+    @CurrentInternalContext() context: InternalAuthContext,
+    @Payload() envelope: SignedTcpEnvelope<RecordCardPaymentTcpPayload>,
+  ): Promise<RecordCardPaymentResponse> {
+    return this.cardsService.recordPayment(context, envelope.payload);
   }
 
   @MessagePattern(CARDS_PATTERNS.LIST_OPERATIONS)

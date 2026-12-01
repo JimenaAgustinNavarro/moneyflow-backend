@@ -445,4 +445,108 @@ describe('CardsController (HTTP)', () => {
       );
     });
   });
+
+  describe('MF-026-02: card payments', () => {
+    const FUND_ID = '55555555-5555-4555-8555-555555555555';
+
+    it('rejects POST /cards/:id/payments when Idempotency-Key header is missing or exceeds 128 chars (400)', async () => {
+      const validBody = {
+        fundId: FUND_ID,
+        amount: '150.00',
+      };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set(authHeaders)
+        .send(validBody)
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set({ ...authHeaders, 'Idempotency-Key': 'k'.repeat(129) })
+        .send(validBody)
+        .expect(400);
+
+      expect(coreTcpClientMock.send).not.toHaveBeenCalled();
+    });
+
+    it('rejects POST /cards/:id/payments with non-UUID fundId, numeric amount, invalid date, or extra fields (400)', async () => {
+      const headers = { ...authHeaders, 'Idempotency-Key': 'idem-payment-1' };
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set(headers)
+        .send({
+          fundId: 'not-a-uuid',
+          amount: '150.00',
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set(headers)
+        .send({
+          fundId: FUND_ID,
+          amount: 150,
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set(headers)
+        .send({
+          fundId: FUND_ID,
+          amount: '150.00',
+          occurredOn: '2026-02-31',
+        })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set(headers)
+        .send({
+          fundId: FUND_ID,
+          amount: '150.00',
+          extraField: 'unexpected',
+        })
+        .expect(400);
+
+      expect(coreTcpClientMock.send).not.toHaveBeenCalled();
+    });
+
+    it('forwards valid POST /cards/:id/payments with required Idempotency-Key and returns 201', async () => {
+      coreTcpClientMock.send.mockResolvedValueOnce({
+        operation: { id: 'op-pay-1', kind: 'PAYMENT' },
+        transaction: { id: 'tx-pay-1', type: 'CARD_PAYMENT' },
+        card: { id: CARD_ID, currentDebt: '150.00' },
+        fundBalanceAfter: '850.00',
+      });
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/cards/${CARD_ID}/payments`)
+        .set({ ...authHeaders, 'Idempotency-Key': '  idem-payment-ok  ' })
+        .send({
+          fundId: FUND_ID,
+          amount: '150.00',
+          occurredOn: '2026-11-26',
+          description: '  Pago tarjeta  ',
+          notes: '  abono mensual  ',
+        })
+        .expect(201);
+
+      expect(coreTcpClientMock.send).toHaveBeenCalledWith(
+        CARDS_PATTERNS.RECORD_PAYMENT,
+        {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '150.00',
+          occurredOn: '2026-11-26',
+          description: 'Pago tarjeta',
+          notes: 'abono mensual',
+          idempotencyKey: 'idem-payment-ok',
+        },
+        { requestId: 'req-1', userId: USER_ID },
+      );
+    });
+  });
 });

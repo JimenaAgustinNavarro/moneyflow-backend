@@ -162,12 +162,19 @@ export interface AffectedFundBalanceView {
   balanceAfter: string;
 }
 
+export interface AffectedCardView {
+  cardId: string;
+  currentDebtAfter: string;
+  availableCreditAfter: string;
+}
+
 export interface VoidTransactionResponse {
   voidTransaction: TransactionDetailView;
   originalTransactionId: string;
   originalStatus: 'VOIDED';
   affectedFundBalances: AffectedFundBalanceView[];
   revertedRecurringOccurrenceId?: string;
+  affectedCard?: AffectedCardView;
 }
 
 export interface RefundTransactionResponse {

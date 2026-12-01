@@ -10,6 +10,8 @@ const CARD_ID = '33333333-3333-4333-8333-333333333333';
 const CARD_ID_2 = '44444444-4444-4444-8444-444444444444';
 const CARD_ID_3 = '55555555-5555-4555-8555-555555555555';
 const CATEGORY_EXPENSE_ID = '66666666-6666-4666-8666-666666666666';
+const FUND_ID = '99999999-9999-4999-8999-999999999999';
+const ENTRY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const TX_ID = '77777777-7777-4777-8777-777777777777';
 const OP_ID = '88888888-8888-4888-8888-888888888888';
 
@@ -66,6 +68,13 @@ describe('CardsService', () => {
     category: {
       findFirst: jest.Mock;
     };
+    fund: {
+      findFirst: jest.Mock;
+    };
+    fundEntry: {
+      aggregate: jest.Mock;
+      create: jest.Mock;
+    };
     financialTransaction: {
       findFirst: jest.Mock;
       create: jest.Mock;
@@ -94,6 +103,13 @@ describe('CardsService', () => {
       },
       category: {
         findFirst: jest.fn(),
+      },
+      fund: {
+        findFirst: jest.fn(),
+      },
+      fundEntry: {
+        aggregate: jest.fn(),
+        create: jest.fn(),
       },
       financialTransaction: {
         findFirst: jest.fn(),
@@ -857,6 +873,486 @@ describe('CardsService', () => {
       expect(insts.total).toBe(1);
       expect(insts.items[0].amount).toBe('33.34');
       expect(insts.items[0].paymentDueDate).toBe('2027-01-05');
+    });
+  });
+
+  describe('MF-026-02: recordPayment', () => {
+    const baseNow = new Date('2026-11-26T15:00:00.000Z');
+
+    function makeFundRow(overrides: Record<string, unknown> = {}) {
+      return {
+        id: FUND_ID,
+        userId: USER_A,
+        name: 'Cuenta Sueldo',
+        currency: 'PEN',
+        allowNegativeBalance: false,
+        isArchived: false,
+        ...overrides,
+      };
+    }
+
+    it('records a partial payment enforcing DAG lock order (4 credit_cards -> 5 funds)', async () => {
+      const lockOrder: string[] = [];
+      prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+      prismaMock.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+        const sql = strings.join(' ');
+        if (sql.includes('credit_cards')) {
+          lockOrder.push('4:credit_cards');
+          return Promise.resolve([{ id: CARD_ID }]);
+        }
+        if (sql.includes('funds')) {
+          lockOrder.push('5:funds');
+          return Promise.resolve([{ id: FUND_ID }]);
+        }
+        return Promise.resolve([]);
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('400.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+      prismaMock.fundEntry.aggregate.mockResolvedValue({
+        _sum: { signedAmount: new Prisma.Decimal('1000.00') },
+      });
+      prismaMock.financialTransaction.create.mockResolvedValue({
+        id: TX_ID,
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: new Prisma.Decimal('150.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        recordedAt: baseNow,
+        description: 'Pago parcial',
+        notes: null,
+        categoryId: null,
+        relatedTransactionId: null,
+        idempotencyKey: 'pay-partial-1',
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+      prismaMock.fundEntry.create.mockResolvedValue({
+        id: ENTRY_ID,
+        fundId: FUND_ID,
+        signedAmount: new Prisma.Decimal('-150.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        createdAt: baseNow,
+      });
+      prismaMock.creditCardOperation.create.mockResolvedValue({
+        id: OP_ID,
+        creditCardId: CARD_ID,
+        transactionId: TX_ID,
+        kind: 'PAYMENT',
+        status: 'POSTED',
+        amount: new Prisma.Decimal('150.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        description: 'Pago parcial',
+        notes: null,
+        categoryId: null,
+        fundId: FUND_ID,
+        installmentsCount: null,
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+      prismaMock.creditCard.update.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('250.00') }),
+      );
+
+      const res = await service.recordPayment(makeCtx(USER_A), {
+        cardId: CARD_ID,
+        fundId: FUND_ID,
+        amount: '150.00',
+        occurredOn: '2026-11-26',
+        description: 'Pago parcial',
+        idempotencyKey: 'pay-partial-1',
+      });
+
+      expect(lockOrder).toEqual(['4:credit_cards', '5:funds']);
+      expect(res.transaction.type).toBe('CARD_PAYMENT');
+      expect(res.transaction.entries).toHaveLength(1);
+      expect(res.transaction.entries[0].signedAmount).toBe('-150.00');
+      expect(res.operation.kind).toBe('PAYMENT');
+      expect(res.operation.fundId).toBe(FUND_ID);
+      expect(res.operation.categoryId).toBeNull();
+      expect(res.operation.installmentsCount).toBeNull();
+      expect(res.card.currentDebt).toBe('250.00');
+      expect(res.card.availableCredit).toBe('4750.00');
+      expect(res.fundBalanceAfter).toBe('850.00');
+    });
+
+    it('records a full payment bringing currentDebt to 0.00 and allows archiving the card afterwards', async () => {
+      prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }])
+        .mockResolvedValueOnce([{ id: CARD_ID }]);
+      prismaMock.creditCard.findFirst
+        .mockResolvedValueOnce(makeCardRow({ currentDebt: new Prisma.Decimal('300.00') }))
+        .mockResolvedValueOnce(makeCardRow({ currentDebt: new Prisma.Decimal('0.00') }));
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+      prismaMock.fundEntry.aggregate.mockResolvedValue({
+        _sum: { signedAmount: new Prisma.Decimal('500.00') },
+      });
+      prismaMock.financialTransaction.create.mockResolvedValue({
+        id: TX_ID,
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: new Prisma.Decimal('300.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        recordedAt: baseNow,
+        description: 'Pago de tarjeta: Visa Signature',
+        notes: null,
+        categoryId: null,
+        relatedTransactionId: null,
+        idempotencyKey: 'pay-full-1',
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+      prismaMock.fundEntry.create.mockResolvedValue({
+        id: ENTRY_ID,
+        fundId: FUND_ID,
+        signedAmount: new Prisma.Decimal('-300.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        createdAt: baseNow,
+      });
+      prismaMock.creditCardOperation.create.mockResolvedValue({
+        id: OP_ID,
+        creditCardId: CARD_ID,
+        transactionId: TX_ID,
+        kind: 'PAYMENT',
+        status: 'POSTED',
+        amount: new Prisma.Decimal('300.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        description: 'Pago de tarjeta: Visa Signature',
+        notes: null,
+        categoryId: null,
+        fundId: FUND_ID,
+        installmentsCount: null,
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+      prismaMock.creditCard.update
+        .mockResolvedValueOnce(makeCardRow({ currentDebt: new Prisma.Decimal('0.00') }))
+        .mockResolvedValueOnce(
+          makeCardRow({ currentDebt: new Prisma.Decimal('0.00'), isArchived: true }),
+        );
+
+      const payRes = await service.recordPayment(makeCtx(USER_A), {
+        cardId: CARD_ID,
+        fundId: FUND_ID,
+        amount: '300.00',
+        occurredOn: '2026-11-26',
+        idempotencyKey: 'pay-full-1',
+      });
+      expect(payRes.card.currentDebt).toBe('0.00');
+      expect(payRes.fundBalanceAfter).toBe('200.00');
+
+      const archiveRes = await service.archiveCard(makeCtx(USER_A), { id: CARD_ID });
+      expect(archiveRes.card.isArchived).toBe(true);
+    });
+
+    it('rejects payment when fund currency differs from card currency (400)', async () => {
+      prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currency: 'PEN', currentDebt: new Prisma.Decimal('200.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow({ currency: 'USD' }));
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '100.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-currency-mismatch',
+        }),
+        400,
+      );
+    });
+
+    it('rejects payment on archived card or archived fund (409)', async () => {
+      prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ isArchived: true, currentDebt: new Prisma.Decimal('200.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '100.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-archived-card',
+        }),
+        409,
+      );
+
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('200.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow({ isArchived: true }));
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '100.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-archived-fund',
+        }),
+        409,
+      );
+    });
+
+    it('rejects payment when fund has insufficient balance or payment exceeds currentDebt (409)', async () => {
+      // Insufficient balance
+      prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('500.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow({ allowNegativeBalance: false }));
+      prismaMock.fundEntry.aggregate.mockResolvedValue({
+        _sum: { signedAmount: new Prisma.Decimal('50.00') },
+      });
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '100.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-low-balance',
+        }),
+        409,
+      );
+
+      // Overpayment (amount > currentDebt)
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('80.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '100.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-overpay',
+        }),
+        409,
+      );
+
+      // Zero debt
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: CARD_ID }])
+        .mockResolvedValueOnce([{ id: FUND_ID }]);
+      prismaMock.creditCard.findFirst.mockResolvedValue(
+        makeCardRow({ currentDebt: new Prisma.Decimal('0.00') }),
+      );
+      prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '10.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-zero-debt',
+        }),
+        409,
+      );
+    });
+
+    it('handles payment idempotency replay (deterministic description), parameter mismatch (409), and VOIDED tx (409)', async () => {
+      const existingTx = {
+        id: TX_ID,
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: new Prisma.Decimal('150.00'),
+        currency: 'PEN',
+        occurredOn: new Date(Date.UTC(2026, 10, 26)),
+        recordedAt: baseNow,
+        description: 'Pago de tarjeta: Visa Signature',
+        notes: null,
+        categoryId: null,
+        relatedTransactionId: null,
+        idempotencyKey: 'pay-idem-1',
+        createdAt: baseNow,
+        updatedAt: baseNow,
+        fundEntries: [
+          {
+            id: ENTRY_ID,
+            fundId: FUND_ID,
+            signedAmount: new Prisma.Decimal('-150.00'),
+            currency: 'PEN',
+            occurredOn: new Date(Date.UTC(2026, 10, 26)),
+            createdAt: baseNow,
+          },
+        ],
+        creditCardOperation: {
+          id: OP_ID,
+          creditCardId: CARD_ID,
+          transactionId: TX_ID,
+          kind: 'PAYMENT',
+          status: 'POSTED',
+          amount: new Prisma.Decimal('150.00'),
+          currency: 'PEN',
+          occurredOn: new Date(Date.UTC(2026, 10, 26)),
+          description: 'Pago de tarjeta: Visa Signature',
+          notes: null,
+          categoryId: null,
+          fundId: FUND_ID,
+          installmentsCount: null,
+          createdAt: baseNow,
+          updatedAt: baseNow,
+          installments: [],
+        },
+      };
+
+      // Replay with omitted description matches deterministic description
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce(existingTx);
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce(
+        makeCardRow({ currentDebt: new Prisma.Decimal('250.00') }),
+      );
+      prismaMock.fundEntry.aggregate.mockResolvedValueOnce({
+        _sum: { signedAmount: new Prisma.Decimal('850.00') },
+      });
+
+      const replay = await service.recordPayment(makeCtx(USER_A), {
+        cardId: CARD_ID,
+        fundId: FUND_ID,
+        amount: '150.00',
+        occurredOn: '2026-11-26',
+        idempotencyKey: 'pay-idem-1',
+      });
+      expect(replay.transaction.id).toBe(TX_ID);
+      expect(replay.fundBalanceAfter).toBe('850.00');
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+
+      // Parameter mismatch (different amount) -> 409
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce(existingTx);
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '200.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-idem-1',
+        }),
+        409,
+      );
+
+      // Existing tx is VOIDED -> 409
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        ...existingTx,
+        status: 'VOIDED',
+      });
+      await expectRpcStatus(
+        service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '150.00',
+          occurredOn: '2026-11-26',
+          idempotencyKey: 'pay-idem-1',
+        }),
+        409,
+      );
+    });
+
+    it('defaults occurredOn to America/Lima local date during 19:00-23:59 Lima window', async () => {
+      jest.useFakeTimers();
+      try {
+        // 2026-11-26T03:30:00.000Z === 2026-11-25 22:30:00 America/Lima
+        jest.setSystemTime(new Date('2026-11-26T03:30:00.000Z'));
+
+        prismaMock.financialTransaction.findFirst.mockResolvedValue(null);
+        prismaMock.$queryRaw
+          .mockResolvedValueOnce([{ id: CARD_ID }])
+          .mockResolvedValueOnce([{ id: FUND_ID }]);
+        prismaMock.creditCard.findFirst.mockResolvedValue(
+          makeCardRow({ currentDebt: new Prisma.Decimal('200.00') }),
+        );
+        prismaMock.fund.findFirst.mockResolvedValue(makeFundRow());
+        prismaMock.fundEntry.aggregate.mockResolvedValue({
+          _sum: { signedAmount: new Prisma.Decimal('500.00') },
+        });
+        prismaMock.financialTransaction.create.mockResolvedValue({
+          id: TX_ID,
+          type: 'CARD_PAYMENT',
+          status: 'POSTED',
+          amount: new Prisma.Decimal('50.00'),
+          currency: 'PEN',
+          occurredOn: new Date(Date.UTC(2026, 10, 25)),
+          recordedAt: baseNow,
+          description: 'Pago de tarjeta: Visa Signature',
+          notes: null,
+          categoryId: null,
+          relatedTransactionId: null,
+          idempotencyKey: 'pay-lima-1',
+          createdAt: baseNow,
+          updatedAt: baseNow,
+        });
+        prismaMock.fundEntry.create.mockResolvedValue({
+          id: ENTRY_ID,
+          fundId: FUND_ID,
+          signedAmount: new Prisma.Decimal('-50.00'),
+          currency: 'PEN',
+          occurredOn: new Date(Date.UTC(2026, 10, 25)),
+          createdAt: baseNow,
+        });
+        prismaMock.creditCardOperation.create.mockResolvedValue({
+          id: OP_ID,
+          creditCardId: CARD_ID,
+          transactionId: TX_ID,
+          kind: 'PAYMENT',
+          status: 'POSTED',
+          amount: new Prisma.Decimal('50.00'),
+          currency: 'PEN',
+          occurredOn: new Date(Date.UTC(2026, 10, 25)),
+          description: 'Pago de tarjeta: Visa Signature',
+          notes: null,
+          categoryId: null,
+          fundId: FUND_ID,
+          installmentsCount: null,
+          createdAt: baseNow,
+          updatedAt: baseNow,
+        });
+        prismaMock.creditCard.update.mockResolvedValue(
+          makeCardRow({ currentDebt: new Prisma.Decimal('150.00') }),
+        );
+
+        const res = await service.recordPayment(makeCtx(USER_A), {
+          cardId: CARD_ID,
+          fundId: FUND_ID,
+          amount: '50.00',
+          idempotencyKey: 'pay-lima-1',
+        });
+
+        expect(res.operation.occurredOn).toBe('2026-11-25');
+        expect(res.transaction.occurredOn).toBe('2026-11-25');
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });

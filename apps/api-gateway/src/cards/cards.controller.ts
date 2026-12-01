@@ -28,6 +28,8 @@ import {
   ListCardOperationsTcpPayload,
   ListCardsResponse,
   ListCardsTcpPayload,
+  RecordCardPaymentResponse,
+  RecordCardPaymentTcpPayload,
   RecordCardPurchaseResponse,
   RecordCardPurchaseTcpPayload,
   UpdateCardResponse,
@@ -39,6 +41,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CoreTcpClientService } from '../core-client/core-tcp-client.service';
 import {
+  CreateCardPaymentDto,
   CreateCardPurchaseDto,
   ListCardInstallmentsQueryDto,
   ListCardOperationsQueryDto,
@@ -205,6 +208,34 @@ export class CardsController {
 
     return this.coreTcpClient.send<RecordCardPurchaseResponse, RecordCardPurchaseTcpPayload>(
       CARDS_PATTERNS.RECORD_PURCHASE,
+      payload,
+      { requestId: context.requestId, userId: currentUser.userId },
+    );
+  }
+
+  @Post(':id/payments')
+  @HttpCode(HttpStatus.CREATED)
+  recordPayment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreateCardPaymentDto,
+    @CurrentUser() currentUser: AuthenticatedGatewayUser,
+    @Req() request: Request,
+  ): Promise<RecordCardPaymentResponse> {
+    const idempotencyKey = extractRequiredIdempotencyKey(request);
+    const context = this.coreTcpClient.buildRequestContext(request, currentUser.userId);
+
+    const payload: RecordCardPaymentTcpPayload = {
+      cardId: id,
+      fundId: dto.fundId,
+      amount: dto.amount,
+      ...(dto.occurredOn !== undefined ? { occurredOn: dto.occurredOn } : {}),
+      ...(dto.description !== undefined ? { description: dto.description } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+      idempotencyKey,
+    };
+
+    return this.coreTcpClient.send<RecordCardPaymentResponse, RecordCardPaymentTcpPayload>(
+      CARDS_PATTERNS.RECORD_PAYMENT,
       payload,
       { requestId: context.requestId, userId: currentUser.userId },
     );

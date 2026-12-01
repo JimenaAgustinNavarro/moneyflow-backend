@@ -16,6 +16,7 @@ import {
   CreateCardTcpPayload,
   formatMoney,
   FundCurrencyCode,
+  FundEntryView,
   GetCardByIdTcpPayload,
   GetCardResponse,
   getLimaToday,
@@ -28,6 +29,8 @@ import {
   ListCardsResponse,
   ListCardsTcpPayload,
   parseMoney,
+  RecordCardPaymentResponse,
+  RecordCardPaymentTcpPayload,
   RecordCardPurchaseResponse,
   RecordCardPurchaseTcpPayload,
   splitInstallmentAmounts,
@@ -109,6 +112,15 @@ interface CardInstallmentDbProjection {
   updatedAt: Date;
 }
 
+interface CardFundEntryDbProjection {
+  id: string;
+  fundId: string;
+  signedAmount: { toString(): string };
+  currency: FundCurrencyCode;
+  occurredOn: Date;
+  createdAt: Date;
+}
+
 interface CardTransactionDbProjection {
   id: string;
   type: TransactionTypeValue;
@@ -124,6 +136,7 @@ interface CardTransactionDbProjection {
   idempotencyKey: string | null;
   createdAt: Date;
   updatedAt: Date;
+  fundEntries?: CardFundEntryDbProjection[];
   creditCardOperation?:
     | (CardOperationDbProjection & {
         installments: CardInstallmentDbProjection[];
@@ -435,9 +448,22 @@ function toCardInstallmentView(inst: CardInstallmentDbProjection): CardInstallme
   };
 }
 
-function toPurchaseTransactionDetailView(
-  txRecord: CardTransactionDbProjection,
-): TransactionDetailView {
+function buildDefaultPaymentDescription(cardName: string): string {
+  return `Pago de tarjeta: ${cardName}`.slice(0, CARD_VALIDATION.DESCRIPTION_MAX).trim();
+}
+
+function toCardFundEntryView(entry: CardFundEntryDbProjection): FundEntryView {
+  return {
+    id: entry.id,
+    fundId: entry.fundId,
+    signedAmount: formatCardMoney(entry.signedAmount),
+    currency: entry.currency,
+    occurredOn: formatDbCalendarDate(entry.occurredOn),
+    createdAt: entry.createdAt.toISOString(),
+  };
+}
+
+function toCardTransactionDetailView(txRecord: CardTransactionDbProjection): TransactionDetailView {
   return {
     id: txRecord.id,
     type: txRecord.type,
@@ -453,7 +479,7 @@ function toPurchaseTransactionDetailView(
     idempotencyKey: txRecord.idempotencyKey ?? null,
     createdAt: txRecord.createdAt.toISOString(),
     updatedAt: txRecord.updatedAt.toISOString(),
-    entries: [],
+    entries: (txRecord.fundEntries ?? []).map(toCardFundEntryView),
     splits: [],
   };
 }
@@ -754,6 +780,22 @@ export class CardsService {
     });
   }
 
+  private async getFundBalance(
+    db: PrismaService | Prisma.TransactionClient,
+    userId: string,
+    fundId: string,
+  ): Promise<string> {
+    const agg = await db.fundEntry.aggregate({
+      where: {
+        userId,
+        fundId,
+      },
+      _sum: { signedAmount: true },
+    });
+
+    return formatCardMoney(agg._sum.signedAmount ?? '0.00');
+  }
+
   private async findTransactionByIdempotencyKey(
     db: PrismaService | Prisma.TransactionClient,
     userId: string,
@@ -762,6 +804,9 @@ export class CardsService {
     const found = await db.financialTransaction.findFirst({
       where: { userId, idempotencyKey },
       include: {
+        fundEntries: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        },
         creditCardOperation: {
           include: {
             installments: {
@@ -818,8 +863,61 @@ export class CardsService {
     return {
       operation: toCardOperationView(op),
       installments: op.installments.map(toCardInstallmentView),
-      transaction: toPurchaseTransactionDetailView(existingTx),
+      transaction: toCardTransactionDetailView(existingTx),
       card: toCardView(card),
+    };
+  }
+
+  private async resolveIdempotentPaymentResponse(
+    db: PrismaService | Prisma.TransactionClient,
+    userId: string,
+    existingTx: CardTransactionDbProjection,
+    expected: {
+      cardId: string;
+      fundId: string;
+      amount: string;
+      occurredOn: string;
+      description: string | undefined;
+      notes: string | null;
+    },
+  ): Promise<RecordCardPaymentResponse> {
+    if (existingTx.status === 'VOIDED') {
+      throw buildConflictRpc('Idempotency key already used by a voided transaction');
+    }
+
+    const op = existingTx.creditCardOperation;
+    if (
+      !op ||
+      op.kind !== 'PAYMENT' ||
+      op.creditCardId.toLowerCase() !== expected.cardId ||
+      (op.fundId?.toLowerCase() ?? null) !== expected.fundId ||
+      formatCardMoney(existingTx.amount) !== expected.amount ||
+      formatDbCalendarDate(existingTx.occurredOn) !== expected.occurredOn ||
+      (existingTx.notes ?? null) !== expected.notes
+    ) {
+      throw buildConflictRpc('Idempotency key already used with different request parameters');
+    }
+
+    const card = await db.creditCard.findFirst({
+      where: { id: expected.cardId, userId },
+    });
+
+    if (!card) {
+      throw buildNotFoundRpc('Credit card not found');
+    }
+
+    const expectedDescription = expected.description ?? buildDefaultPaymentDescription(card.name);
+    if (existingTx.description !== expectedDescription) {
+      throw buildConflictRpc('Idempotency key already used with different request parameters');
+    }
+
+    const fundBalanceAfter = await this.getFundBalance(db, userId, expected.fundId);
+
+    return {
+      operation: toCardOperationView(op),
+      transaction: toCardTransactionDetailView(existingTx),
+      card: toCardView(card),
+      fundBalanceAfter,
     };
   }
 
@@ -1027,7 +1125,7 @@ export class CardsService {
         return {
           operation: toCardOperationView(createdOp),
           installments: createdInstallments.map(toCardInstallmentView),
-          transaction: toPurchaseTransactionDetailView(createdTx),
+          transaction: toCardTransactionDetailView(createdTx),
           card: toCardView(updatedCard),
         };
       });
@@ -1040,6 +1138,224 @@ export class CardsService {
         );
         if (winner) {
           return this.resolveIdempotentPurchaseResponse(
+            this.prisma,
+            userId,
+            winner,
+            expectedFingerprint,
+          );
+        }
+      }
+      throw error;
+    }
+  }
+
+  async recordPayment(
+    context: InternalAuthContext,
+    payload: RecordCardPaymentTcpPayload,
+  ): Promise<RecordCardPaymentResponse> {
+    const userId = requireAuthenticatedUserId(context);
+    const cardId = requireUuid(payload.cardId, 'cardId');
+    const fundId = requireUuid(payload.fundId, 'fundId');
+    const amount = validatePositiveCreditLimit(payload.amount, 'amount');
+    const customDescription =
+      payload.description !== undefined
+        ? normalizeRequiredDescription(payload.description)
+        : undefined;
+    const notes = normalizeOptionalNotes(payload.notes);
+    const idempotencyKey = requireIdempotencyKey(payload.idempotencyKey);
+    const occurredOn =
+      payload.occurredOn !== undefined
+        ? requireGregorianDate(payload.occurredOn, 'occurredOn')
+        : getLimaToday();
+    const occurredOnDateUtc = toLimaCalendarDateUtc(occurredOn);
+
+    const expectedFingerprint = {
+      cardId,
+      fundId,
+      amount,
+      occurredOn,
+      description: customDescription,
+      notes,
+    };
+
+    // Pre-lock idempotency fast-path
+    const preLockExisting = await this.findTransactionByIdempotencyKey(
+      this.prisma,
+      userId,
+      idempotencyKey,
+    );
+    if (preLockExisting) {
+      return this.resolveIdempotentPaymentResponse(
+        this.prisma,
+        userId,
+        preLockExisting,
+        expectedFingerprint,
+      );
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // DAG Level (4): credit_cards FOR UPDATE (MUST precede Level 5 funds)
+        const lockedCards = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM public.credit_cards
+          WHERE id = ${cardId}::uuid AND user_id = ${userId}::uuid
+          FOR UPDATE
+        `;
+
+        if (lockedCards.length === 0) {
+          throw buildNotFoundRpc('Credit card not found');
+        }
+
+        const card = await tx.creditCard.findFirst({
+          where: { id: cardId, userId },
+        });
+
+        if (!card) {
+          throw buildNotFoundRpc('Credit card not found');
+        }
+
+        // DAG Level (5): funds FOR UPDATE (strictly after Level 4 credit_cards)
+        const lockedFunds = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM public.funds
+          WHERE id = ${fundId}::uuid AND user_id = ${userId}::uuid
+          FOR UPDATE
+        `;
+
+        if (lockedFunds.length === 0) {
+          throw buildNotFoundRpc('Fund not found');
+        }
+
+        const fund = await tx.fund.findFirst({
+          where: { id: fundId, userId },
+        });
+
+        if (!fund) {
+          throw buildNotFoundRpc('Fund not found');
+        }
+
+        // Post-lock idempotency re-check
+        const postLockExisting = await this.findTransactionByIdempotencyKey(
+          tx,
+          userId,
+          idempotencyKey,
+        );
+        if (postLockExisting) {
+          return this.resolveIdempotentPaymentResponse(
+            tx,
+            userId,
+            postLockExisting,
+            expectedFingerprint,
+          );
+        }
+
+        if (card.isArchived) {
+          throw buildConflictRpc('Cannot record payment on an archived credit card');
+        }
+
+        if (fund.isArchived) {
+          throw buildConflictRpc('Cannot record payment from an archived fund');
+        }
+
+        if (fund.currency !== card.currency) {
+          throw buildBadRequestRpc('Fund currency must match credit card currency');
+        }
+
+        const currentDebt = new Prisma.Decimal(card.currentDebt.toString());
+        const paymentAmount = new Prisma.Decimal(amount);
+        if (currentDebt.lessThanOrEqualTo(0) || paymentAmount.greaterThan(currentDebt)) {
+          throw buildConflictRpc('Payment amount exceeds current credit card debt');
+        }
+
+        const fundBalanceBefore = await this.getFundBalance(tx, userId, fund.id);
+        const fundBalanceAfterDecimal = new Prisma.Decimal(fundBalanceBefore)
+          .minus(paymentAmount)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+        if (!fund.allowNegativeBalance && fundBalanceAfterDecimal.lessThan(0)) {
+          throw buildConflictRpc('Insufficient balance in fund');
+        }
+
+        const fundBalanceAfter = formatCardMoney(fundBalanceAfterDecimal);
+        const nextDebt = currentDebt
+          .minus(paymentAmount)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+        const resolvedDescription = customDescription ?? buildDefaultPaymentDescription(card.name);
+        const signedAmount = formatCardMoney(paymentAmount.negated());
+
+        // 1. Create financial_transaction (CARD_PAYMENT, POSTED, categoryId null)
+        const createdTx = await tx.financialTransaction.create({
+          data: {
+            userId,
+            type: 'CARD_PAYMENT',
+            status: 'POSTED',
+            amount,
+            currency: card.currency,
+            occurredOn: occurredOnDateUtc,
+            description: resolvedDescription,
+            notes,
+            categoryId: null,
+            idempotencyKey,
+          },
+        });
+
+        // 2. Create 1 fund_entry with negative signedAmount (-amount)
+        const createdEntry = await tx.fundEntry.create({
+          data: {
+            userId,
+            transactionId: createdTx.id,
+            fundId: fund.id,
+            signedAmount,
+            currency: card.currency,
+            occurredOn: occurredOnDateUtc,
+          },
+        });
+
+        // 3. Create credit_card_operation (PAYMENT)
+        const createdOp = await tx.creditCardOperation.create({
+          data: {
+            userId,
+            creditCardId: card.id,
+            transactionId: createdTx.id,
+            kind: 'PAYMENT',
+            status: 'POSTED',
+            amount,
+            currency: card.currency,
+            occurredOn: occurredOnDateUtc,
+            description: resolvedDescription,
+            notes,
+            categoryId: null,
+            fundId: fund.id,
+            installmentsCount: null,
+          },
+        });
+
+        // 4. Update credit_cards.current_debt
+        const updatedCard = await tx.creditCard.update({
+          where: { id: card.id },
+          data: { currentDebt: formatCardMoney(nextDebt) },
+        });
+
+        return {
+          operation: toCardOperationView(createdOp),
+          transaction: toCardTransactionDetailView({
+            ...createdTx,
+            fundEntries: [createdEntry],
+          }),
+          card: toCardView(updatedCard),
+          fundBalanceAfter,
+        };
+      });
+    } catch (error) {
+      if (isPrismaUniqueViolation(error)) {
+        const winner = await this.findTransactionByIdempotencyKey(
+          this.prisma,
+          userId,
+          idempotencyKey,
+        );
+        if (winner) {
+          return this.resolveIdempotentPaymentResponse(
             this.prisma,
             userId,
             winner,

@@ -1,4 +1,4 @@
-﻿import { InternalAuthContext } from '@app/shared';
+import { InternalAuthContext } from '@app/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from './ledger.service';
 
@@ -37,6 +37,9 @@ describe('LedgerService', () => {
     };
     transactionSplit: { create: jest.Mock };
     recurringOccurrence: { findFirst: jest.Mock; update: jest.Mock };
+    creditCardOperation: { findFirst: jest.Mock; update: jest.Mock };
+    creditCard: { findFirst: jest.Mock; update: jest.Mock };
+    creditCardInstallment: { updateMany: jest.Mock };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
@@ -58,6 +61,12 @@ describe('LedgerService', () => {
       },
       transactionSplit: { create: jest.fn() },
       recurringOccurrence: { findFirst: jest.fn(), update: jest.fn() },
+      creditCardOperation: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      creditCard: { findFirst: jest.fn(), update: jest.fn() },
+      creditCardInstallment: { updateMany: jest.fn() },
       $queryRaw: jest.fn(),
       $transaction: jest.fn(),
     };
@@ -1986,6 +1995,495 @@ describe('LedgerService', () => {
     };
     expect(findFirstCall.where).toMatchObject({
       lastVoidedTransactionId: txId,
+    });
+  });
+
+  describe('MF-026-02: credit card integration (CARD_PAYMENT, VOID, REFUND)', () => {
+    const cardId = '90909090-9090-4909-8909-909090909090';
+    const opId = '80808080-8080-4808-8808-808080808080';
+    const voidTxId = '70707070-7070-4707-8707-707070707070';
+
+    it('includes POSTED card purchase in global getMonthlySummary, excludes it when filtered by fundId, and excludes CARD_PAYMENT (0 double counting)', async () => {
+      prismaMock.financialTransaction.findMany.mockResolvedValueOnce([
+        {
+          id: txId,
+          type: 'EXPENSE',
+          status: 'POSTED',
+          amount: { toString: () => '300.00' },
+          currency: 'PEN',
+          category: {
+            id: catExpenseId1,
+            name: 'Tecnologia',
+            kind: 'EXPENSE',
+            color: '#111111',
+            icon: 'laptop',
+          },
+          transactionSplits: [],
+        },
+      ]);
+
+      const globalSummary = await service.getMonthlySummary(contextA, { month: '2026-11' });
+      const globalFindManyCall = prismaMock.financialTransaction.findMany.mock.calls[0] as [
+        { where: Record<string, unknown> },
+      ];
+      expect(globalFindManyCall[0].where).toMatchObject({
+        type: { in: ['INCOME', 'EXPENSE', 'REFUND'] },
+      });
+      expect(globalFindManyCall[0].where.fundEntries).toBeUndefined();
+      expect(globalSummary.currencies[0].totalExpenseGross).toBe('300.00');
+      expect(globalSummary.currencies[0].totalExpenseNet).toBe('300.00');
+
+      // Filtered by fundId: query requires fundEntries.some so card purchase (0 fund_entries) is excluded
+      prismaMock.fund.findFirst.mockResolvedValueOnce({ id: fundId });
+      prismaMock.financialTransaction.findMany.mockResolvedValueOnce([]);
+
+      const fundSummary = await service.getMonthlySummary(contextA, {
+        month: '2026-11',
+        fundId,
+      });
+      const fundFindManyCall = prismaMock.financialTransaction.findMany.mock.calls[1] as [
+        { where: Record<string, unknown> },
+      ];
+      expect(fundFindManyCall[0].where).toMatchObject({
+        type: { in: ['INCOME', 'EXPENSE', 'REFUND'] },
+        fundEntries: {
+          some: { userId: userA, fundId },
+        },
+      });
+      expect(fundSummary.currencies).toEqual([]);
+    });
+
+    it('accepts CARD_PAYMENT filter in listTransactions', async () => {
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(1);
+      prismaMock.financialTransaction.findMany.mockResolvedValueOnce([
+        {
+          id: txId,
+          type: 'CARD_PAYMENT',
+          status: 'POSTED',
+          amount: { toString: () => '200.00' },
+          currency: 'PEN',
+          occurredOn: limaDate,
+          recordedAt: baseNow,
+          description: 'Pago de tarjeta: Visa',
+          notes: null,
+          categoryId: null,
+          relatedTransactionId: null,
+          idempotencyKey: 'pay-1',
+          createdAt: baseNow,
+          updatedAt: baseNow,
+          fundEntries: [
+            {
+              id: entryId,
+              fundId,
+              signedAmount: { toString: () => '-200.00' },
+              currency: 'PEN',
+              occurredOn: limaDate,
+              createdAt: baseNow,
+            },
+          ],
+          transactionSplits: [],
+        },
+      ]);
+
+      const res = await service.listTransactions(contextA, { type: 'CARD_PAYMENT' });
+
+      const countCall = prismaMock.financialTransaction.count.mock.calls[0] as [
+        { where: Record<string, unknown> },
+      ];
+      expect(countCall[0].where).toMatchObject({
+        userId: userA,
+        type: 'CARD_PAYMENT',
+      });
+      expect(res.total).toBe(1);
+      expect(res.items[0].type).toBe('CARD_PAYMENT');
+    });
+
+    it('voids a card purchase following DAG 1 -> 3 -> 4, reduces debt to 0.00, marks operation and installments VOIDED, and returns affectedCard', async () => {
+      const lockOrder: string[] = [];
+      prismaMock.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+        const sql = strings.join(' ');
+        if (sql.includes('financial_transactions')) {
+          lockOrder.push('1:financial_transactions');
+          return Promise.resolve([{ id: txId }]);
+        }
+        if (sql.includes('recurring_occurrences')) {
+          lockOrder.push('3:recurring_occurrences');
+          return Promise.resolve([]);
+        }
+        if (sql.includes('credit_cards')) {
+          lockOrder.push('4:credit_cards');
+          return Promise.resolve([{ id: cardId }]);
+        }
+        if (sql.includes('funds')) {
+          lockOrder.push('5:funds');
+          return Promise.resolve([]);
+        }
+        return Promise.resolve([]);
+      });
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'EXPENSE',
+        status: 'POSTED',
+        amount: { toString: () => '300.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Laptop',
+        notes: null,
+        categoryId: catExpenseId1,
+        fundEntries: [],
+      });
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(0);
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        creditCardId: cardId,
+        kind: 'PURCHASE',
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce({
+        id: cardId,
+        userId: userA,
+        creditLimit: { toString: () => '5000.00' },
+        currentDebt: { toString: () => '300.00' },
+        isArchived: false,
+      });
+      prismaMock.financialTransaction.create.mockResolvedValueOnce({
+        id: voidTxId,
+        type: 'VOID',
+        status: 'POSTED',
+        amount: { toString: () => '300.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        recordedAt: baseNow,
+        description: 'Anulación: Laptop',
+        notes: null,
+        categoryId: catExpenseId1,
+        relatedTransactionId: txId,
+        idempotencyKey: null,
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+
+      const res = await service.voidTransaction(contextA, {
+        id: txId,
+        occurredOn: '2026-11-22',
+      });
+
+      expect(lockOrder).toEqual([
+        '1:financial_transactions',
+        '3:recurring_occurrences',
+        '4:credit_cards',
+      ]);
+      expect(prismaMock.fundEntry.create).not.toHaveBeenCalled();
+      expect(prismaMock.creditCard.update).toHaveBeenCalledWith({
+        where: { id: cardId },
+        data: { currentDebt: '0.00' },
+      });
+      expect(prismaMock.creditCardOperation.update).toHaveBeenCalledWith({
+        where: { id: opId },
+        data: { status: 'VOIDED' },
+      });
+      expect(prismaMock.creditCardInstallment.updateMany).toHaveBeenCalledWith({
+        where: { operationId: opId, userId: userA },
+        data: { status: 'VOIDED' },
+      });
+      expect(res.affectedFundBalances).toEqual([]);
+      expect(res.affectedCard).toEqual({
+        cardId,
+        currentDebtAfter: '0.00',
+        availableCreditAfter: '5000.00',
+      });
+    });
+
+    it('voids a card payment following DAG 1 -> 3 -> 4 -> 5, restores card debt, credits paying fund, and returns affectedFundBalances + affectedCard', async () => {
+      const lockOrder: string[] = [];
+      prismaMock.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+        const sql = strings.join(' ');
+        if (sql.includes('financial_transactions')) {
+          lockOrder.push('1:financial_transactions');
+          return Promise.resolve([{ id: txId }]);
+        }
+        if (sql.includes('recurring_occurrences')) {
+          lockOrder.push('3:recurring_occurrences');
+          return Promise.resolve([]);
+        }
+        if (sql.includes('credit_cards')) {
+          lockOrder.push('4:credit_cards');
+          return Promise.resolve([{ id: cardId }]);
+        }
+        if (sql.includes('funds')) {
+          lockOrder.push('5:funds');
+          return Promise.resolve([{ id: fundId }]);
+        }
+        return Promise.resolve([]);
+      });
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: { toString: () => '150.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Pago tarjeta',
+        notes: null,
+        categoryId: null,
+        fundEntries: [
+          {
+            id: entryId,
+            fundId,
+            signedAmount: { toString: () => '-150.00' },
+            currency: 'PEN',
+            occurredOn: limaDate,
+            createdAt: baseNow,
+          },
+        ],
+      });
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(0);
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        creditCardId: cardId,
+        kind: 'PAYMENT',
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce({
+        id: cardId,
+        userId: userA,
+        creditLimit: { toString: () => '5000.00' },
+        currentDebt: { toString: () => '250.00' },
+        isArchived: false,
+      });
+      prismaMock.fund.findMany.mockResolvedValueOnce([
+        {
+          id: fundId,
+          userId: userA,
+          currency: 'PEN',
+          allowNegativeBalance: false,
+          isArchived: false,
+        },
+      ]);
+      prismaMock.fundEntry.aggregate.mockResolvedValueOnce({
+        _sum: { signedAmount: { toString: () => '850.00' } },
+      });
+      prismaMock.financialTransaction.create.mockResolvedValueOnce({
+        id: voidTxId,
+        type: 'VOID',
+        status: 'POSTED',
+        amount: { toString: () => '150.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        recordedAt: baseNow,
+        description: 'Anulación: Pago tarjeta',
+        notes: null,
+        categoryId: null,
+        relatedTransactionId: txId,
+        idempotencyKey: null,
+        createdAt: baseNow,
+        updatedAt: baseNow,
+      });
+      prismaMock.fundEntry.create.mockResolvedValueOnce({
+        id: 'counter-entry-1',
+        fundId,
+        signedAmount: { toString: () => '150.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        createdAt: baseNow,
+      });
+
+      const res = await service.voidTransaction(contextA, {
+        id: txId,
+        occurredOn: '2026-11-22',
+      });
+
+      expect(lockOrder).toEqual([
+        '1:financial_transactions',
+        '3:recurring_occurrences',
+        '4:credit_cards',
+        '5:funds',
+      ]);
+      const createdCounterEntryCall = prismaMock.fundEntry.create.mock.calls[0] as [
+        { data: Record<string, unknown> },
+      ];
+      expect(createdCounterEntryCall[0].data).toMatchObject({
+        fundId,
+        signedAmount: '150.00',
+      });
+      expect(prismaMock.creditCard.update).toHaveBeenCalledWith({
+        where: { id: cardId },
+        data: { currentDebt: '400.00' },
+      });
+      expect(prismaMock.creditCardOperation.update).toHaveBeenCalledWith({
+        where: { id: opId },
+        data: { status: 'VOIDED' },
+      });
+      expect(prismaMock.creditCardInstallment.updateMany).not.toHaveBeenCalled();
+      expect(res.affectedFundBalances).toEqual([{ fundId, balanceAfter: '1000.00' }]);
+      expect(res.affectedCard).toEqual({
+        cardId,
+        currentDebtAfter: '400.00',
+        availableCreditAfter: '4600.00',
+      });
+    });
+
+    it('rejects VOID with 409 when card purchase debt - amount < 0, card payment debt + amount > creditLimit, or card is archived', async () => {
+      // 1. Purchase void when remaining debt < purchase amount
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: txId }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: cardId }]);
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'EXPENSE',
+        status: 'POSTED',
+        amount: { toString: () => '300.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Laptop',
+        notes: null,
+        categoryId: catExpenseId1,
+        fundEntries: [],
+      });
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(0);
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        creditCardId: cardId,
+        kind: 'PURCHASE',
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce({
+        id: cardId,
+        userId: userA,
+        creditLimit: { toString: () => '5000.00' },
+        currentDebt: { toString: () => '100.00' },
+        isArchived: false,
+      });
+
+      await expect(
+        service.voidTransaction(contextA, { id: txId, occurredOn: '2026-11-22' }),
+      ).rejects.toMatchObject({
+        error: {
+          statusCode: 409,
+          message:
+            'Cannot void card purchase because remaining card debt is lower than purchase amount',
+        },
+      });
+
+      // 2. Payment void when restored debt > creditLimit
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: txId }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: cardId }]);
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'CARD_PAYMENT',
+        status: 'POSTED',
+        amount: { toString: () => '500.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Pago',
+        notes: null,
+        categoryId: null,
+        fundEntries: [
+          {
+            id: entryId,
+            fundId,
+            signedAmount: { toString: () => '-500.00' },
+            currency: 'PEN',
+            occurredOn: limaDate,
+            createdAt: baseNow,
+          },
+        ],
+      });
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(0);
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        creditCardId: cardId,
+        kind: 'PAYMENT',
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce({
+        id: cardId,
+        userId: userA,
+        creditLimit: { toString: () => '1000.00' },
+        currentDebt: { toString: () => '800.00' },
+        isArchived: false,
+      });
+
+      await expect(
+        service.voidTransaction(contextA, { id: txId, occurredOn: '2026-11-22' }),
+      ).rejects.toMatchObject({
+        error: {
+          statusCode: 409,
+          message: 'Cannot void card payment because restored debt would exceed card credit limit',
+        },
+      });
+
+      // 3. Card is archived
+      prismaMock.$queryRaw
+        .mockResolvedValueOnce([{ id: txId }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: cardId }]);
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'EXPENSE',
+        status: 'POSTED',
+        amount: { toString: () => '100.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Laptop',
+        notes: null,
+        categoryId: catExpenseId1,
+        fundEntries: [],
+      });
+      prismaMock.financialTransaction.count.mockResolvedValueOnce(0);
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        creditCardId: cardId,
+        kind: 'PURCHASE',
+      });
+      prismaMock.creditCard.findFirst.mockResolvedValueOnce({
+        id: cardId,
+        userId: userA,
+        creditLimit: { toString: () => '5000.00' },
+        currentDebt: { toString: () => '100.00' },
+        isArchived: true,
+      });
+
+      await expect(
+        service.voidTransaction(contextA, { id: txId, occurredOn: '2026-11-22' }),
+      ).rejects.toMatchObject({
+        error: {
+          statusCode: 409,
+          message: 'Cannot void transaction affecting an archived credit card',
+        },
+      });
+    });
+
+    it('rejects REFUND on a credit card purchase with 409 Conflict', async () => {
+      prismaMock.$queryRaw.mockResolvedValueOnce([{ id: txId }]);
+      prismaMock.financialTransaction.findFirst.mockResolvedValueOnce({
+        id: txId,
+        type: 'EXPENSE',
+        status: 'POSTED',
+        amount: { toString: () => '300.00' },
+        currency: 'PEN',
+        occurredOn: limaDate,
+        description: 'Laptop',
+        notes: null,
+        categoryId: catExpenseId1,
+        fundEntries: [],
+      });
+      prismaMock.creditCardOperation.findFirst.mockResolvedValueOnce({
+        id: opId,
+        kind: 'PURCHASE',
+      });
+
+      await expect(
+        service.refundTransaction(contextA, {
+          id: txId,
+          amount: '100.00',
+          occurredOn: '2026-11-22',
+        }),
+      ).rejects.toMatchObject({
+        error: {
+          statusCode: 409,
+          message: 'Credit card purchases cannot be refunded in v1; void the purchase instead',
+        },
+      });
     });
   });
 });

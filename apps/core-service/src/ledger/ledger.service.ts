@@ -3,6 +3,7 @@ import { RpcException } from '@nestjs/microservices';
 import {
   addMoney,
   AdjustmentDirection,
+  AffectedCardView,
   AffectedFundBalanceView,
   CategoryKindUnion,
   CategoryMonthlySummaryItemView,
@@ -61,6 +62,7 @@ const VALID_TRANSACTION_TYPES: readonly TransactionTypeValue[] = [
   'ADJUSTMENT',
   'VOID',
   'REFUND',
+  'CARD_PAYMENT',
 ];
 const VALID_TRANSACTION_STATUSES: readonly TransactionStatusValue[] = ['POSTED', 'VOIDED'];
 const VALID_CURRENCIES: readonly FundCurrencyCode[] = ['PEN', 'USD'];
@@ -1573,6 +1575,34 @@ export class LedgerService {
       select: { id: true },
     });
 
+    const linkedCardOperation = await db.creditCardOperation.findFirst({
+      where: {
+        transactionId: original.id,
+        userId,
+      },
+      select: { creditCardId: true },
+    });
+
+    let affectedCard: AffectedCardView | undefined;
+    if (linkedCardOperation) {
+      const card = await db.creditCard.findFirst({
+        where: { id: linkedCardOperation.creditCardId, userId },
+        select: { id: true, creditLimit: true, currentDebt: true },
+      });
+      if (card) {
+        const currentDebtAfter = formatMoney(card.currentDebt.toString());
+        const availableCreditAfter = subMoney(
+          formatMoney(card.creditLimit.toString()),
+          currentDebtAfter,
+        );
+        affectedCard = {
+          cardId: card.id,
+          currentDebtAfter,
+          availableCreditAfter,
+        };
+      }
+    }
+
     return {
       voidTransaction: toTransactionDetailView(existing),
       originalTransactionId: original.id,
@@ -1581,6 +1611,7 @@ export class LedgerService {
       ...(linkedVoidedOccurrence
         ? { revertedRecurringOccurrenceId: linkedVoidedOccurrence.id }
         : {}),
+      ...(affectedCard !== undefined ? { affectedCard } : {}),
     };
   }
 
@@ -1650,11 +1681,25 @@ export class LedgerService {
           throw buildConflictRpc('Cannot void a transaction that already has refunds');
         }
 
-        if (original.fundEntries.length === 0) {
+        const linkedCardOperation = await tx.creditCardOperation.findFirst({
+          where: {
+            transactionId: original.id,
+            userId,
+          },
+          select: {
+            id: true,
+            creditCardId: true,
+            kind: true,
+          },
+        });
+
+        const isCardPurchase = linkedCardOperation?.kind === 'PURCHASE';
+
+        if (!isCardPurchase && original.fundEntries.length === 0) {
           throw buildBadRequestRpc('Original transaction has no fund entries to void');
         }
 
-        // DAG Level (3): recurring_occurrences FOR UPDATE (antes de Nivel 4 funds)
+        // DAG Level (3): recurring_occurrences FOR UPDATE (antes de Nivel 4 credit_cards y Nivel 5 funds)
         const lockedLinkedOccurrences = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id
           FROM public.recurring_occurrences
@@ -1662,48 +1707,74 @@ export class LedgerService {
           FOR UPDATE
         `;
 
+        // DAG Level (4): credit_cards FOR UPDATE (antes de Nivel 5 funds)
+        let affectedCard: AffectedCardView | undefined;
+        let nextCardDebt: string | undefined;
+        let lockedCardId: string | undefined;
+
+        if (linkedCardOperation) {
+          lockedCardId = linkedCardOperation.creditCardId.toLowerCase();
+          const lockedCardRows = await tx.$queryRaw<Array<{ id: string }>>`
+            SELECT id
+            FROM public.credit_cards
+            WHERE id = ${lockedCardId}::uuid AND user_id = ${userId}::uuid
+            FOR UPDATE
+          `;
+
+          if (lockedCardRows.length === 0) {
+            throw buildNotFoundRpc('Credit card not found');
+          }
+
+          const card = await tx.creditCard.findFirst({
+            where: { id: lockedCardId, userId },
+          });
+
+          if (!card) {
+            throw buildNotFoundRpc('Credit card not found');
+          }
+
+          if (card.isArchived) {
+            throw buildConflictRpc('Cannot void transaction affecting an archived credit card');
+          }
+
+          const currentDebt = parseMoney(card.currentDebt.toString());
+          const creditLimit = parseMoney(card.creditLimit.toString());
+          const opAmount = parseMoney(original.amount.toString());
+
+          if (linkedCardOperation.kind === 'PURCHASE') {
+            const debtAfterDecimal = currentDebt
+              .minus(opAmount)
+              .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+            if (debtAfterDecimal.lessThan(0)) {
+              throw buildConflictRpc(
+                'Cannot void card purchase because remaining card debt is lower than purchase amount',
+              );
+            }
+            nextCardDebt = formatMoney(debtAfterDecimal);
+          } else {
+            const debtAfterDecimal = currentDebt
+              .plus(opAmount)
+              .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+            if (debtAfterDecimal.greaterThan(creditLimit)) {
+              throw buildConflictRpc(
+                'Cannot void card payment because restored debt would exceed card credit limit',
+              );
+            }
+            nextCardDebt = formatMoney(debtAfterDecimal);
+          }
+
+          const availableCreditAfter = subMoney(formatMoney(creditLimit), nextCardDebt);
+          affectedCard = {
+            cardId: card.id,
+            currentDebtAfter: nextCardDebt,
+            availableCreditAfter,
+          };
+        }
+
+        // DAG Level (5): funds FOR UPDATE (solo si la transacción tiene fund_entries)
         const uniqueFundIds = Array.from(
           new Set(original.fundEntries.map((entry) => entry.fundId.toLowerCase())),
         ).sort();
-
-        const lockedFundRows =
-          uniqueFundIds.length === 1
-            ? await tx.$queryRaw<Array<{ id: string }>>`
-                SELECT id
-                FROM public.funds
-                WHERE id = ${uniqueFundIds[0]}::uuid AND user_id = ${userId}::uuid
-                FOR UPDATE
-              `
-            : await tx.$queryRaw<Array<{ id: string }>>`
-                SELECT id
-                FROM public.funds
-                WHERE id IN (${uniqueFundIds[0]}::uuid, ${uniqueFundIds[1]}::uuid)
-                  AND user_id = ${userId}::uuid
-                ORDER BY id ASC
-                FOR UPDATE
-              `;
-
-        if (lockedFundRows.length !== uniqueFundIds.length) {
-          throw buildNotFoundRpc('Fund not found');
-        }
-
-        const funds = await tx.fund.findMany({
-          where: {
-            id: { in: uniqueFundIds },
-            userId,
-          },
-        });
-
-        if (funds.length !== uniqueFundIds.length) {
-          throw buildNotFoundRpc('Fund not found');
-        }
-
-        const fundById = new Map(funds.map((fund) => [fund.id.toLowerCase(), fund]));
-        for (const fund of funds) {
-          if (fund.isArchived) {
-            throw buildConflictRpc('Cannot void transaction affecting an archived fund');
-          }
-        }
 
         const counterEntriesPlan = original.fundEntries.map((entry) => ({
           fundId: entry.fundId.toLowerCase(),
@@ -1711,35 +1782,77 @@ export class LedgerService {
           signedAmount: formatMoney(parseMoney(entry.signedAmount.toString()).negated()),
         }));
 
-        const netDeltaByFund = new Map<string, string>();
-        for (const plan of counterEntriesPlan) {
-          const prev = netDeltaByFund.get(plan.fundId) ?? '0.00';
-          netDeltaByFund.set(plan.fundId, addMoney(prev, plan.signedAmount));
-        }
-
         const affectedFundBalances: AffectedFundBalanceView[] = [];
-        for (const fundId of uniqueFundIds) {
-          const fund = fundById.get(fundId);
-          if (!fund) {
+
+        if (uniqueFundIds.length > 0) {
+          const lockedFundRows =
+            uniqueFundIds.length === 1
+              ? await tx.$queryRaw<Array<{ id: string }>>`
+                  SELECT id
+                  FROM public.funds
+                  WHERE id = ${uniqueFundIds[0]}::uuid AND user_id = ${userId}::uuid
+                  FOR UPDATE
+                `
+              : await tx.$queryRaw<Array<{ id: string }>>`
+                  SELECT id
+                  FROM public.funds
+                  WHERE id IN (${uniqueFundIds[0]}::uuid, ${uniqueFundIds[1]}::uuid)
+                    AND user_id = ${userId}::uuid
+                  ORDER BY id ASC
+                  FOR UPDATE
+                `;
+
+          if (lockedFundRows.length !== uniqueFundIds.length) {
             throw buildNotFoundRpc('Fund not found');
           }
 
-          const currentBalance = await this.getFundBalance(tx, userId, fund.id);
-          const delta = netDeltaByFund.get(fundId) ?? '0.00';
-          const balanceAfter = addMoney(currentBalance, delta);
+          const funds = await tx.fund.findMany({
+            where: {
+              id: { in: uniqueFundIds },
+              userId,
+            },
+          });
 
-          if (
-            parseMoney(delta).isNegative() &&
-            !fund.allowNegativeBalance &&
-            parseMoney(balanceAfter).lessThan(0)
-          ) {
-            throw buildConflictRpc('Insufficient balance in fund to void transaction');
+          if (funds.length !== uniqueFundIds.length) {
+            throw buildNotFoundRpc('Fund not found');
           }
 
-          affectedFundBalances.push({
-            fundId,
-            balanceAfter,
-          });
+          const fundById = new Map(funds.map((fund) => [fund.id.toLowerCase(), fund]));
+          for (const fund of funds) {
+            if (fund.isArchived) {
+              throw buildConflictRpc('Cannot void transaction affecting an archived fund');
+            }
+          }
+
+          const netDeltaByFund = new Map<string, string>();
+          for (const plan of counterEntriesPlan) {
+            const prev = netDeltaByFund.get(plan.fundId) ?? '0.00';
+            netDeltaByFund.set(plan.fundId, addMoney(prev, plan.signedAmount));
+          }
+
+          for (const fundId of uniqueFundIds) {
+            const fund = fundById.get(fundId);
+            if (!fund) {
+              throw buildNotFoundRpc('Fund not found');
+            }
+
+            const currentBalance = await this.getFundBalance(tx, userId, fund.id);
+            const delta = netDeltaByFund.get(fundId) ?? '0.00';
+            const balanceAfter = addMoney(currentBalance, delta);
+
+            if (
+              parseMoney(delta).isNegative() &&
+              !fund.allowNegativeBalance &&
+              parseMoney(balanceAfter).lessThan(0)
+            ) {
+              throw buildConflictRpc('Insufficient balance in fund to void transaction');
+            }
+
+            affectedFundBalances.push({
+              fundId,
+              balanceAfter,
+            });
+          }
         }
 
         await tx.financialTransaction.update({
@@ -1781,6 +1894,28 @@ export class LedgerService {
           createdCounterEntries.push(createdEntry);
         }
 
+        if (linkedCardOperation && lockedCardId !== undefined && nextCardDebt !== undefined) {
+          await tx.creditCard.update({
+            where: { id: lockedCardId },
+            data: { currentDebt: nextCardDebt },
+          });
+
+          await tx.creditCardOperation.update({
+            where: { id: linkedCardOperation.id },
+            data: { status: 'VOIDED' },
+          });
+
+          if (linkedCardOperation.kind === 'PURCHASE') {
+            await tx.creditCardInstallment.updateMany({
+              where: {
+                operationId: linkedCardOperation.id,
+                userId,
+              },
+              data: { status: 'VOIDED' },
+            });
+          }
+        }
+
         let revertedRecurringOccurrenceId: string | undefined;
         if (lockedLinkedOccurrences.length > 0) {
           revertedRecurringOccurrenceId = lockedLinkedOccurrences[0].id;
@@ -1808,6 +1943,7 @@ export class LedgerService {
           originalStatus: 'VOIDED',
           affectedFundBalances,
           ...(revertedRecurringOccurrenceId !== undefined ? { revertedRecurringOccurrenceId } : {}),
+          ...(affectedCard !== undefined ? { affectedCard } : {}),
         };
       });
     } catch (error) {
@@ -1960,6 +2096,23 @@ export class LedgerService {
 
         if (normalized.occurredOn < formatDbCalendarDate(original.occurredOn)) {
           throw buildBadRequestRpc('Refund date cannot be earlier than original transaction date');
+        }
+
+        const linkedCardOperation = await tx.creditCardOperation.findFirst({
+          where: {
+            transactionId: original.id,
+            userId,
+          },
+          select: {
+            id: true,
+            kind: true,
+          },
+        });
+
+        if (linkedCardOperation && linkedCardOperation.kind === 'PURCHASE') {
+          throw buildConflictRpc(
+            'Credit card purchases cannot be refunded in v1; void the purchase instead',
+          );
         }
 
         if (original.fundEntries.length !== 1) {

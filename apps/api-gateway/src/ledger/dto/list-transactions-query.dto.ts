@@ -28,6 +28,7 @@ const TRANSACTION_TYPES: readonly TransactionTypeValue[] = [
   'ADJUSTMENT',
   'VOID',
   'REFUND',
+  'CARD_PAYMENT',
 ];
 
 const TRANSACTION_STATUSES: readonly TransactionStatusValue[] = ['POSTED', 'VOIDED'];

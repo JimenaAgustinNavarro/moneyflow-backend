@@ -93,6 +93,33 @@ export class CreateCardPurchaseDto {
   notes?: string | null;
 }
 
+export class CreateCardPaymentDto {
+  @IsUUID()
+  fundId!: string;
+
+  @IsPositiveMoneyAmount()
+  amount!: string;
+
+  @IsOptional()
+  @TrimString()
+  @IsCardGregorianDateString()
+  occurredOn?: string;
+
+  @IsOptional()
+  @TrimString()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(CARD_VALIDATION.DESCRIPTION_MAX)
+  description?: string;
+
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
+  @TrimString()
+  @IsString()
+  @MaxLength(CARD_VALIDATION.NOTES_MAX)
+  notes?: string | null;
+}
+
 export class ListCardOperationsQueryDto {
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => parseStrictPositiveIntQuery(value))

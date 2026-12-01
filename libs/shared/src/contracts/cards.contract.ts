@@ -12,6 +12,7 @@ export const CARDS_PATTERNS = {
   UPDATE: 'cards.update',
   ARCHIVE: 'cards.archive',
   RECORD_PURCHASE: 'cards.recordPurchase',
+  RECORD_PAYMENT: 'cards.recordPayment',
   LIST_OPERATIONS: 'cards.listOperations',
   LIST_INSTALLMENTS: 'cards.listInstallments',
 } as const;
@@ -158,6 +159,16 @@ export interface RecordCardPurchaseTcpPayload {
   idempotencyKey: string;
 }
 
+export interface RecordCardPaymentTcpPayload {
+  cardId: string;
+  fundId: string;
+  amount: string;
+  occurredOn?: string;
+  description?: string;
+  notes?: string | null;
+  idempotencyKey: string;
+}
+
 export interface ListCardOperationsTcpPayload {
   cardId: string;
   kind?: CardOperationKindValue;
@@ -216,6 +227,13 @@ export interface RecordCardPurchaseResponse {
   installments: CardInstallmentView[];
   transaction: TransactionDetailView;
   card: CardView;
+}
+
+export interface RecordCardPaymentResponse {
+  operation: CardOperationView;
+  transaction: TransactionDetailView;
+  card: CardView;
+  fundBalanceAfter: string;
 }
 
 export interface ListCardOperationsResponse {
