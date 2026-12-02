@@ -65,7 +65,8 @@ export const ModelName = {
   CreditCard: 'CreditCard',
   CreditCardOperation: 'CreditCardOperation',
   CreditCardInstallment: 'CreditCardInstallment',
-  MonthlyBudget: 'MonthlyBudget'
+  MonthlyBudget: 'MonthlyBudget',
+  SavingsGoal: 'SavingsGoal'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -343,6 +344,24 @@ export const MonthlyBudgetScalarFieldEnum = {
 } as const
 
 export type MonthlyBudgetScalarFieldEnum = (typeof MonthlyBudgetScalarFieldEnum)[keyof typeof MonthlyBudgetScalarFieldEnum]
+
+
+export const SavingsGoalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  fundId: 'fundId',
+  name: 'name',
+  targetAmount: 'targetAmount',
+  targetDate: 'targetDate',
+  notes: 'notes',
+  status: 'status',
+  completedAt: 'completedAt',
+  archivedAt: 'archivedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SavingsGoalScalarFieldEnum = (typeof SavingsGoalScalarFieldEnum)[keyof typeof SavingsGoalScalarFieldEnum]
 
 
 export const SortOrder = {

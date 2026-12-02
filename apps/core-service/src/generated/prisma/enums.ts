@@ -121,3 +121,12 @@ export const CreditCardInstallmentStatus = {
 } as const
 
 export type CreditCardInstallmentStatus = (typeof CreditCardInstallmentStatus)[keyof typeof CreditCardInstallmentStatus]
+
+
+export const GoalStatus = {
+  ACTIVE: 'ACTIVE',
+  COMPLETED: 'COMPLETED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type GoalStatus = (typeof GoalStatus)[keyof typeof GoalStatus]

@@ -24,6 +24,7 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
 | `0006` | `0006_credit_cards.sql` | `MF-025` | `2026-11-28` | `0003` | `79581864ADE34398EC2ACD905F5E5387FA2720037471649A50EB5BB40C3BA1D5` | Aplicada |
 | `0007` | `0007_credit_card_operations.sql` | `MF-026-01` | `2026-11-30` | `0003`, `0006` | `0BBBEBFF3D3956732AB7A8FF3A8587A558EC1986057015A7A13E93365094E75F` | Aplicada |
 | `0008` | `0008_monthly_budgets.sql` | `MF-028-01` | `2026-12-01` | `0003` | `B2ED6C1FF71F76B311D1501299CE712C51530BE0D34B62794E17265957399C74` | Aplicada |
+| `0009` | `0009_savings_goals.sql` | `MF-030-01` | `2026-12-02` | `0003` | `5196D4241A10EE1D077056C40598D28FDA3517A9B53DEF301F511841AE50EEE1` | Aplicada |
 
 ---
 
@@ -189,5 +190,23 @@ Control estricto y auditable de scripts SQL versionados ejecutados sobre `moneyf
   ```sql
   DROP TRIGGER IF EXISTS trg_monthly_budgets_set_updated_at ON public.monthly_budgets;
   DROP TABLE IF EXISTS public.monthly_budgets;
+  ```
+
+### `0009_savings_goals.sql`
+- **Motivo:** Crear el enum `public.goal_status` (`ACTIVE`, `COMPLETED`, `ARCHIVED`) y la tabla `public.savings_goals` vinculada a `public.users(id)` y `public.funds(id)` (`ON DELETE RESTRICT`), con precisión `NUMERIC(14,2)` (`CHECK (target_amount > 0)`), validación de nombre (`CHECK (char_length(btrim(name)) BETWEEN 1 AND 100)`), índice único parcial `uq_savings_goals_active_fund` (`ON (fund_id) WHERE status = 'ACTIVE'`), índice compuesto `(user_id, status)` y trigger `updated_at`. Sin columna `currency` duplicada (se hereda de `funds`).
+- **Dependencias:** `0003_financial_core.sql` aplicada (`public.users`, `public.funds` y `set_updated_at_timestamp()`).
+- **Comando de ejecución:**
+  ```powershell
+  Get-Content -LiteralPath db/migrations/0009_savings_goals.sql -Raw | docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -v ON_ERROR_STOP=1
+  ```
+- **Validación:**
+  ```powershell
+  docker exec -i moneyflow-postgres psql -U postgres -d moneyflow_dev -c "\d public.savings_goals"
+  ```
+- **Rollback:**
+  ```sql
+  DROP TRIGGER IF EXISTS trg_savings_goals_set_updated_at ON public.savings_goals;
+  DROP TABLE IF EXISTS public.savings_goals;
+  DROP TYPE IF EXISTS public.goal_status;
   ```
 

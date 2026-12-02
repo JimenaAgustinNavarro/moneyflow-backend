@@ -34,6 +34,9 @@ describe('FundsService', () => {
     financialTransaction: {
       create: jest.Mock;
     };
+    savingsGoal: {
+      findFirst: jest.Mock;
+    };
     $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
@@ -55,6 +58,9 @@ describe('FundsService', () => {
       },
       financialTransaction: {
         create: jest.fn(),
+      },
+      savingsGoal: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       $queryRaw: jest.fn(),
       $transaction: jest.fn(),
@@ -477,5 +483,72 @@ describe('FundsService', () => {
     await expect(service.archive(contextA, { id: fundId3 })).rejects.toMatchObject({
       error: { statusCode: 404 },
     });
+  });
+
+  it('blocks archiving a fund with 409 Conflict when it has an ACTIVE savings goal and allows archiving when only COMPLETED/ARCHIVED goals exist', async () => {
+    // Active savings goal exists -> 409 Conflict, fund.update must NOT be called
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ id: fundId1 }]);
+    prismaMock.fund.findFirst.mockResolvedValueOnce({
+      id: fundId1,
+      userId: userA,
+      name: 'Fondo Con Meta Activa',
+      type: 'SAVINGS',
+      currency: 'PEN',
+      color: null,
+      icon: null,
+      allowNegativeBalance: false,
+      isArchived: false,
+      createdAt: baseNow,
+      updatedAt: baseNow,
+    });
+    prismaMock.savingsGoal.findFirst.mockResolvedValueOnce({
+      id: '10000000-0000-4000-8000-000000000001',
+    });
+
+    await expect(service.archive(contextA, { id: fundId1 })).rejects.toMatchObject({
+      error: {
+        statusCode: 409,
+        message:
+          'Cannot archive a fund with an active savings goal. Complete or archive the active goal first.',
+      },
+    });
+    expect(prismaMock.fund.update).not.toHaveBeenCalled();
+
+    // No ACTIVE goal (only COMPLETED/ARCHIVED -> findFirst returns null) and balance 0.00 -> archives
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ id: fundId2 }]);
+    prismaMock.fund.findFirst.mockResolvedValueOnce({
+      id: fundId2,
+      userId: userA,
+      name: 'Fondo Sin Meta Activa',
+      type: 'SAVINGS',
+      currency: 'PEN',
+      color: null,
+      icon: null,
+      allowNegativeBalance: false,
+      isArchived: false,
+      createdAt: baseNow,
+      updatedAt: baseNow,
+    });
+    prismaMock.savingsGoal.findFirst.mockResolvedValueOnce(null);
+    prismaMock.fundEntry.aggregate.mockResolvedValueOnce({
+      _sum: { signedAmount: null },
+    });
+    prismaMock.fund.update.mockResolvedValueOnce({
+      id: fundId2,
+      userId: userA,
+      name: 'Fondo Sin Meta Activa',
+      type: 'SAVINGS',
+      currency: 'PEN',
+      color: null,
+      icon: null,
+      allowNegativeBalance: false,
+      isArchived: true,
+      createdAt: baseNow,
+      updatedAt: baseNow,
+    });
+
+    const archived = await service.archive(contextA, { id: fundId2 });
+    expect(archived.fund.isArchived).toBe(true);
+    expect(archived.fund.balance).toBe('0.00');
   });
 });

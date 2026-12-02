@@ -55,6 +55,7 @@ model User {
   creditCardOperations   CreditCardOperation[]
   creditCardInstallments CreditCardInstallment[]
   monthlyBudgets         MonthlyBudget[]
+  savingsGoals           SavingsGoal[]
 
   @@map("users")
 }
@@ -186,6 +187,7 @@ model Fund {
   fundEntries              FundEntry[]
   defaultForRecurringRules RecurringRule[]
   creditCardOperations     CreditCardOperation[]
+  savingsGoals             SavingsGoal[]
 
   @@unique([id, userId], map: "funds_id_user_id_key")
   @@unique([id, userId, currency], map: "funds_id_user_id_currency_key")
@@ -549,4 +551,38 @@ model MonthlyBudget {
   @@unique([userId, categoryId, currency, yearMonth], map: "monthly_budgets_user_category_currency_month_key")
   @@index([userId, yearMonth, currency], map: "idx_monthly_budgets_user_month_currency")
   @@map("monthly_budgets")
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+
+  @@map("goal_status")
+}
+
+/// Meta de ahorro vinculada a un fondo virtual del usuario. La moneda se hereda siempre del Fund.
+/// SQL adicional en 0009_savings_goals.sql:
+/// - CHECK (char_length(btrim(name)) BETWEEN 1 AND 100)
+/// - CHECK (target_amount > 0)
+/// - UNIQUE parcial: uq_savings_goals_active_fund ON (fund_id) WHERE status = 'ACTIVE'
+model SavingsGoal {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String     @map("user_id") @db.Uuid
+  fundId       String     @map("fund_id") @db.Uuid
+  name         String     @db.VarChar(100)
+  targetAmount Decimal    @map("target_amount") @db.Decimal(14, 2)
+  targetDate   DateTime?  @map("target_date") @db.Date
+  notes        String?    @db.VarChar(500)
+  status       GoalStatus @default(ACTIVE)
+  completedAt  DateTime?  @map("completed_at") @db.Timestamptz(6)
+  archivedAt   DateTime?  @map("archived_at") @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  fund         Fund       @relation(fields: [fundId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status], map: "idx_savings_goals_user_status")
+  @@map("savings_goals")
 }

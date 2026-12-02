@@ -146,3 +146,12 @@ export type CreditCardInstallment = Prisma.CreditCardInstallmentModel
  * Presupuesto mensual por usuario, categoría de egreso, moneda y mes calendario YYYY-MM.
  */
 export type MonthlyBudget = Prisma.MonthlyBudgetModel
+/**
+ * Model SavingsGoal
+ * Meta de ahorro vinculada a un fondo virtual del usuario. La moneda se hereda siempre del Fund.
+ * SQL adicional en 0009_savings_goals.sql:
+ * - CHECK (char_length(btrim(name)) BETWEEN 1 AND 100)
+ * - CHECK (target_amount > 0)
+ * - UNIQUE parcial: uq_savings_goals_active_fund ON (fund_id) WHERE status = 'ACTIVE'
+ */
+export type SavingsGoal = Prisma.SavingsGoalModel

@@ -521,6 +521,21 @@ export class FundsService {
         throw buildConflictRpc('Fund is already archived');
       }
 
+      const activeGoal = await tx.savingsGoal.findFirst({
+        where: {
+          fundId: fund.id,
+          userId,
+          status: 'ACTIVE',
+        },
+        select: { id: true },
+      });
+
+      if (activeGoal) {
+        throw buildConflictRpc(
+          'Cannot archive a fund with an active savings goal. Complete or archive the active goal first.',
+        );
+      }
+
       const aggregation = await tx.fundEntry.aggregate({
         where: {
           userId,

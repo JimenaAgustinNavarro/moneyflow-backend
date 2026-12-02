@@ -7,6 +7,7 @@ import { CardsModule } from './cards/cards.module';
 import { CategoriesModule } from './categories/categories.module';
 import { InternalContextGuard } from './common/guards/internal-context.guard';
 import { FundsModule } from './funds/funds.module';
+import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PlanningModule } from './planning/planning.module';
@@ -24,6 +25,7 @@ import { PrismaModule } from './prisma/prisma.module';
     CardsModule,
     CategoriesModule,
     FundsModule,
+    GoalsModule,
     LedgerModule,
     PlanningModule,
   ],
