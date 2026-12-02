@@ -8,6 +8,7 @@ import { CardsModule } from './cards/cards.module';
 import { CategoriesModule } from './categories/categories.module';
 import { OriginCsrfGuard } from './common/guards/origin-csrf.guard';
 import { FundsModule } from './funds/funds.module';
+import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PlanningModule } from './planning/planning.module';
@@ -29,6 +30,7 @@ import { PlanningModule } from './planning/planning.module';
     CardsModule,
     CategoriesModule,
     FundsModule,
+    GoalsModule,
     LedgerModule,
     PlanningModule,
   ],
