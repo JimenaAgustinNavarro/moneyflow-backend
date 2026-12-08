@@ -89,11 +89,14 @@ describe('CardsController (HTTP)', () => {
     Origin: 'http://localhost:3000',
   };
 
+  const httpServer = (): Parameters<typeof request>[0] =>
+    app.getHttpServer() as Parameters<typeof request>[0];
+
   describe('400 Bad Request validations', () => {
     it.each([['0'], ['-10'], ['10.123'], ['NaN'], [1000], ['1000000000000.00']])(
       'rejects invalid creditLimit %p with 400',
       async (creditLimit) => {
-        await request(app.getHttpServer())
+        await request(httpServer())
           .post('/api/v1/cards')
           .set(authHeaders)
           .send({
@@ -110,7 +113,7 @@ describe('CardsController (HTTP)', () => {
     it.each([[0], [29], [15.5], ['15']])(
       'rejects invalid billingCloseDay %p with 400',
       async (billingCloseDay) => {
-        await request(app.getHttpServer())
+        await request(httpServer())
           .post('/api/v1/cards')
           .set(authHeaders)
           .send({
@@ -127,7 +130,7 @@ describe('CardsController (HTTP)', () => {
     it.each([['12a4'], ['123'], ['12345']])(
       'rejects invalid lastFour %p with 400',
       async (lastFour) => {
-        await request(app.getHttpServer())
+        await request(httpServer())
           .post('/api/v1/cards')
           .set(authHeaders)
           .send({
@@ -143,7 +146,7 @@ describe('CardsController (HTTP)', () => {
     );
 
     it('rejects whitespace-only name with 400', async () => {
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post('/api/v1/cards')
         .set(authHeaders)
         .send({
@@ -157,7 +160,7 @@ describe('CardsController (HTTP)', () => {
     });
 
     it('rejects non-whitelisted fields (currency, currentDebt, userId) on PATCH with 400', async () => {
-      await request(app.getHttpServer())
+      await request(httpServer())
         .patch(`/api/v1/cards/${CARD_ID}`)
         .set(authHeaders)
         .send({ currency: 'USD', currentDebt: '0.00', userId: USER_ID })
@@ -165,12 +168,9 @@ describe('CardsController (HTTP)', () => {
     });
 
     it('rejects non-UUID :id and invalid includeArchived query with 400', async () => {
-      await request(app.getHttpServer())
-        .get('/api/v1/cards/not-a-uuid')
-        .set(authHeaders)
-        .expect(400);
+      await request(httpServer()).get('/api/v1/cards/not-a-uuid').set(authHeaders).expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get('/api/v1/cards?includeArchived=invalid')
         .set(authHeaders)
         .expect(400);
@@ -181,7 +181,7 @@ describe('CardsController (HTTP)', () => {
     it('forwards POST /cards payload and userId to CoreTcpClientService', async () => {
       coreTcpClientMock.send.mockResolvedValue({ card: { id: CARD_ID } });
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post('/api/v1/cards')
         .set(authHeaders)
         .send({
@@ -207,7 +207,7 @@ describe('CardsController (HTTP)', () => {
 
     it('forwards GET /cards, GET /cards/:id, PATCH /cards/:id, and POST /cards/:id/archive', async () => {
       coreTcpClientMock.send.mockResolvedValue({ cards: [], totalsByCurrency: [] });
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get('/api/v1/cards?includeArchived=true&currency=USD')
         .set(authHeaders)
         .expect(200);
@@ -217,15 +217,12 @@ describe('CardsController (HTTP)', () => {
       expect(calls[0][1]).toEqual({ includeArchived: true, currency: 'USD' });
 
       coreTcpClientMock.send.mockResolvedValue({ card: { id: CARD_ID } });
-      await request(app.getHttpServer())
-        .get(`/api/v1/cards/${CARD_ID}`)
-        .set(authHeaders)
-        .expect(200);
+      await request(httpServer()).get(`/api/v1/cards/${CARD_ID}`).set(authHeaders).expect(200);
       calls = coreTcpClientMock.send.mock.calls as unknown[][];
       expect(calls[1][0]).toBe(CARDS_PATTERNS.GET_BY_ID);
       expect(calls[1][1]).toEqual({ id: CARD_ID });
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .patch(`/api/v1/cards/${CARD_ID}`)
         .set(authHeaders)
         .send({ issuer: null, creditLimit: '6000.00' })
@@ -238,7 +235,7 @@ describe('CardsController (HTTP)', () => {
         creditLimit: '6000.00',
       });
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/archive`)
         .set(authHeaders)
         .expect(200);
@@ -249,15 +246,12 @@ describe('CardsController (HTTP)', () => {
 
     it('translates 404 and 409 errors from CoreTcpClientService to HTTP responses', async () => {
       coreTcpClientMock.send.mockRejectedValueOnce(new NotFoundException('Credit card not found'));
-      await request(app.getHttpServer())
-        .get(`/api/v1/cards/${CARD_ID}`)
-        .set(authHeaders)
-        .expect(404);
+      await request(httpServer()).get(`/api/v1/cards/${CARD_ID}`).set(authHeaders).expect(404);
 
       coreTcpClientMock.send.mockRejectedValueOnce(
         new ConflictException('An active credit card with this name already exists'),
       );
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post('/api/v1/cards')
         .set(authHeaders)
         .send({
@@ -280,13 +274,13 @@ describe('CardsController (HTTP)', () => {
         installments: 3,
       };
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set(authHeaders)
         .send(validBody)
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set({ ...authHeaders, 'Idempotency-Key': 'a'.repeat(129) })
         .send(validBody)
@@ -298,7 +292,7 @@ describe('CardsController (HTTP)', () => {
     it('rejects POST /cards/:id/purchases with invalid installments, date, numeric amount, or extra fields (400)', async () => {
       const headers = { ...authHeaders, 'Idempotency-Key': 'idem-purchase-1' };
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set(headers)
         .send({
@@ -309,7 +303,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set(headers)
         .send({
@@ -320,7 +314,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set(headers)
         .send({
@@ -331,7 +325,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set(headers)
         .send({
@@ -351,7 +345,7 @@ describe('CardsController (HTTP)', () => {
         card: { id: CARD_ID },
       });
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/purchases`)
         .set({ ...authHeaders, 'Idempotency-Key': '  idem-purchase-ok  ' })
         .send({
@@ -381,12 +375,12 @@ describe('CardsController (HTTP)', () => {
     });
 
     it('validates date ranges and forwards GET /cards/:id/operations and GET /cards/:id/installments', async () => {
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get(`/api/v1/cards/${CARD_ID}/operations?fromDate=2026-12-01&toDate=2026-11-01`)
         .set(authHeaders)
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get(`/api/v1/cards/${CARD_ID}/installments?fromDueDate=2027-02-01&toDueDate=2027-01-01`)
         .set(authHeaders)
         .expect(400);
@@ -398,7 +392,7 @@ describe('CardsController (HTTP)', () => {
         total: 0,
         totalPages: 0,
       });
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get(
           `/api/v1/cards/${CARD_ID}/operations?kind=PURCHASE&status=POSTED&fromDate=2026-11-01&toDate=2026-11-30&page=1&limit=10`,
         )
@@ -426,7 +420,7 @@ describe('CardsController (HTTP)', () => {
         total: 0,
         totalPages: 0,
       });
-      await request(app.getHttpServer())
+      await request(httpServer())
         .get(
           `/api/v1/cards/${CARD_ID}/installments?status=SCHEDULED&fromDueDate=2026-12-01&toDueDate=2027-03-31`,
         )
@@ -455,13 +449,13 @@ describe('CardsController (HTTP)', () => {
         amount: '150.00',
       };
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set(authHeaders)
         .send(validBody)
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set({ ...authHeaders, 'Idempotency-Key': 'k'.repeat(129) })
         .send(validBody)
@@ -473,7 +467,7 @@ describe('CardsController (HTTP)', () => {
     it('rejects POST /cards/:id/payments with non-UUID fundId, numeric amount, invalid date, or extra fields (400)', async () => {
       const headers = { ...authHeaders, 'Idempotency-Key': 'idem-payment-1' };
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set(headers)
         .send({
@@ -482,7 +476,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set(headers)
         .send({
@@ -491,7 +485,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set(headers)
         .send({
@@ -501,7 +495,7 @@ describe('CardsController (HTTP)', () => {
         })
         .expect(400);
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set(headers)
         .send({
@@ -522,7 +516,7 @@ describe('CardsController (HTTP)', () => {
         fundBalanceAfter: '850.00',
       });
 
-      await request(app.getHttpServer())
+      await request(httpServer())
         .post(`/api/v1/cards/${CARD_ID}/payments`)
         .set({ ...authHeaders, 'Idempotency-Key': '  idem-payment-ok  ' })
         .send({
