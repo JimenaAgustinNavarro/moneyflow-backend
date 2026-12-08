@@ -2,6 +2,7 @@ export * from './auth/internal-auth-context.util';
 export * from './budgets/budget-metrics.util';
 export * from './contracts/auth.contract';
 export * from './contracts/budgets.contract';
+export * from './contracts/calendar.contract';
 export * from './contracts/cards.contract';
 export * from './contracts/categories.contract';
 export * from './contracts/funds.contract';
